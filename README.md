@@ -14,6 +14,14 @@
 
 ---
 
+## Demo
+
+Multi-document conflict detection, authoritative policy resolution (`active` 2026 policy superseding `archived` 2024 handbook), and structured `comparison_matrix` output in the Streamlit dashboard:
+
+![KnowFlow AI Policy Conflict Alert Demo](docs/demo_conflict_alert.png)
+
+---
+
 ## Architecture
 
 ```mermaid
