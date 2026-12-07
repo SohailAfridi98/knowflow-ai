@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from knowflow import __version__
@@ -57,6 +58,7 @@ def create_app(
     )
     active_vector_store: VectorStore = vector_store or QdrantVectorStore(
         location=active_settings.qdrant_path,
+        url=active_settings.qdrant_url,
         vector_size=active_embedder.dimension,
     )
     active_repository: DocumentRepository = repository or DocumentRepository(
@@ -130,6 +132,13 @@ def create_app(
         version=__version__,
         debug=active_settings.debug,
         lifespan=lifespan,
+    )
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=active_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
     application.state.settings = active_settings
     application.state.embedder = active_embedder

@@ -179,16 +179,18 @@ def _payload_to_retrieved_chunk(
 
 
 class QdrantVectorStore:
-    """Qdrant-backed vector store supporting local disk paths, ':memory:', and pre-filtering."""
+    """Qdrant-backed vector store supporting server URL, local disk paths, and ':memory:' mode."""
 
     def __init__(
         self,
         location: str = "./storage/qdrant",
         *,
+        url: str | None = None,
         collection_name: str = DEFAULT_COLLECTION_NAME,
         vector_size: int = 384,
     ) -> None:
         self.location = location
+        self.url = url.strip() if isinstance(url, str) and url.strip() else None
         self.collection_name = collection_name
         self.vector_size = vector_size
         self._client: QdrantClient | None = None
@@ -196,7 +198,9 @@ class QdrantVectorStore:
 
     def _get_client(self) -> QdrantClient:
         if self._client is None:
-            if self.location == ":memory:":
+            if self.url is not None:
+                self._client = QdrantClient(url=self.url)
+            elif self.location == ":memory:":
                 self._client = QdrantClient(location=":memory:")
             else:
                 path = Path(self.location)

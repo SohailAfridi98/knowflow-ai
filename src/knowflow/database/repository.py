@@ -23,8 +23,38 @@ from knowflow.database.models import (
 )
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Ensure bare postgresql:// URIs use the installed psycopg v3 driver."""
+    if database_url.startswith("postgresql://"):
+        return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    return database_url
+
+
+def build_engine_config(database_url: str) -> tuple[str, dict[str, object]]:
+    """Build SQLAlchemy create_engine URL and kwargs for SQLite or PostgreSQL."""
+    normalized_url = normalize_database_url(database_url)
+    url = make_url(normalized_url)
+    connect_args: dict[str, object] = {}
+    engine_kwargs: dict[str, object] = {}
+
+    if url.drivername.startswith("sqlite"):
+        connect_args["check_same_thread"] = False
+        if url.database in (None, "", ":memory:"):
+            engine_kwargs["poolclass"] = StaticPool
+        else:
+            db_path = Path(url.database)
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        engine_kwargs["pool_pre_ping"] = True
+
+    engine_kwargs["connect_args"] = connect_args
+    return normalized_url, engine_kwargs
+
+
 class DocumentRepository:
-    """SQLite-backed CRUD repository for indexed document metadata."""
+    """SQLite/PostgreSQL-backed CRUD repository for indexed document metadata and audit logs."""
 
     def __init__(self, database_url: str = "sqlite:///./storage/knowflow.db") -> None:
         self.database_url = database_url
@@ -33,23 +63,8 @@ class DocumentRepository:
 
     def _ensure_initialized(self) -> sessionmaker[Session]:
         if self._session_factory is None:
-            url = make_url(self.database_url)
-            connect_args: dict[str, object] = {}
-            engine_kwargs: dict[str, object] = {}
-
-            if url.drivername.startswith("sqlite"):
-                connect_args["check_same_thread"] = False
-                if url.database in (None, "", ":memory:"):
-                    engine_kwargs["poolclass"] = StaticPool
-                else:
-                    db_path = Path(url.database)
-                    db_path.parent.mkdir(parents=True, exist_ok=True)
-
-            self._engine = create_engine(
-                self.database_url,
-                connect_args=connect_args,
-                **engine_kwargs,
-            )
+            resolved_url, engine_kwargs = build_engine_config(self.database_url)
+            self._engine = create_engine(resolved_url, **engine_kwargs)
             Base.metadata.create_all(self._engine)
             self._session_factory = sessionmaker(
                 bind=self._engine,
