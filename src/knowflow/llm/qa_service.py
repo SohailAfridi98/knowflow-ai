@@ -1,4 +1,6 @@
-"""Grounded Q&A service combining retrieval with citation-enforced LLM synthesis."""
+"""Grounded Q&A service combining pre-filtered hybrid retrieval with citation-enforced synthesis."""
+
+from __future__ import annotations
 
 import re
 import time
@@ -9,7 +11,8 @@ from pydantic import BaseModel, Field
 from knowflow.core.logging import get_logger
 from knowflow.llm.gemini_client import LLMClient
 from knowflow.retrieval.embedder import Embedder
-from knowflow.retrieval.vector_store import RetrievedChunk, VectorStore
+from knowflow.retrieval.hybrid_retriever import HybridRetriever, RetrievalMode
+from knowflow.retrieval.vector_store import RetrievalFilter, RetrievedChunk, VectorStore
 
 logger = get_logger(__name__)
 
@@ -54,14 +57,25 @@ class QueryResponse(BaseModel):
     citations: list[Citation]
     retrieved_chunks: list[RetrievedChunk]
     latency_ms: float = Field(ge=0.0)
+    retrieval_mode: RetrievalMode = "dense"
 
 
 def format_context(chunks: Sequence[RetrievedChunk]) -> str:
-    """Format retrieved chunks with source metadata headers for grounded prompting."""
+    """Format retrieved chunks with source and governance metadata headers."""
     blocks: list[str] = []
     for index, chunk in enumerate(chunks, start=1):
-        section_part = f" | Section: {chunk.section_heading}" if chunk.section_heading else ""
-        header = f"[Source {index}: {chunk.filename}, p. {chunk.page_number}{section_part}]"
+        meta_parts: list[str] = []
+        if chunk.section_heading:
+            meta_parts.append(f"Section: {chunk.section_heading}")
+        if chunk.version:
+            meta_parts.append(f"Version: {chunk.version}")
+        if chunk.effective_date:
+            meta_parts.append(f"Effective: {chunk.effective_date}")
+        if chunk.status != "active":
+            meta_parts.append(f"Status: {chunk.status}")
+
+        meta_suffix = f" | {' | '.join(meta_parts)}" if meta_parts else ""
+        header = f"[Source {index}: {chunk.filename}, p. {chunk.page_number}{meta_suffix}]"
         blocks.append(f"{header}\n{chunk.text}")
     return "\n\n---\n\n".join(blocks)
 
@@ -104,7 +118,7 @@ def extract_citations(answer: str, chunks: Sequence[RetrievedChunk]) -> list[Cit
 
 
 class QAService:
-    """Executes retrieve-then-synthesize grounded Q&A."""
+    """Executes pre-filtered retrieve-then-synthesize grounded Q&A."""
 
     def __init__(
         self,
@@ -112,20 +126,39 @@ class QAService:
         embedder: Embedder,
         vector_store: VectorStore,
         llm_client: LLMClient,
+        retriever: HybridRetriever | None = None,
         default_top_k: int = 5,
+        default_retrieval_mode: RetrievalMode = "dense",
     ) -> None:
         self.embedder = embedder
         self.vector_store = vector_store
         self.llm_client = llm_client
+        self.retriever = retriever or HybridRetriever(
+            embedder=embedder,
+            vector_store=vector_store,
+        )
         self.default_top_k = default_top_k
+        self.default_retrieval_mode: RetrievalMode = default_retrieval_mode
 
-    def answer(self, question: str, *, top_k: int | None = None) -> QueryResponse:
-        """Retrieve relevant chunks and synthesize a grounded, cited answer."""
+    def answer(
+        self,
+        question: str,
+        *,
+        top_k: int | None = None,
+        retrieval_mode: RetrievalMode | None = None,
+        filters: RetrievalFilter | None = None,
+    ) -> QueryResponse:
+        """Retrieve relevant pre-filtered chunks and synthesize a grounded, cited answer."""
         start = time.perf_counter()
         k = top_k if top_k is not None else self.default_top_k
+        mode: RetrievalMode = retrieval_mode or self.default_retrieval_mode
 
-        query_vector = self.embedder.embed_query(question)
-        retrieved_chunks = self.vector_store.search(query_vector, top_k=k)
+        retrieved_chunks = self.retriever.retrieve(
+            question,
+            top_k=k,
+            mode=mode,
+            filters=filters,
+        )
 
         if not retrieved_chunks:
             latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
@@ -134,6 +167,7 @@ class QAService:
                 citations=[],
                 retrieved_chunks=[],
                 latency_ms=latency_ms,
+                retrieval_mode=mode,
             )
 
         user_prompt = build_user_prompt(question, retrieved_chunks)
@@ -148,6 +182,7 @@ class QAService:
             "Answered query",
             extra={
                 "top_k": k,
+                "retrieval_mode": mode,
                 "retrieved_chunks": len(retrieved_chunks),
                 "citations": len(citations),
                 "latency_ms": latency_ms,
@@ -158,4 +193,5 @@ class QAService:
             citations=citations,
             retrieved_chunks=retrieved_chunks,
             latency_ms=latency_ms,
+            retrieval_mode=mode,
         )

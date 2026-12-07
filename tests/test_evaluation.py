@@ -1,6 +1,10 @@
-"""Offline tests for evaluation metric calculations, golden dataset integrity, and runner."""
+"""Offline tests for evaluation metric calculations, golden dataset integrity, and ablation."""
+
+from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,10 +17,12 @@ from knowflow.evaluation.runner import (
     compute_percentile,
     compute_recall_at_k,
     compute_reciprocal_rank,
+    format_ablation_markdown,
     load_golden_dataset,
+    run_ablation,
     run_evaluation,
 )
-from tests.conftest import DeterministicFakeEmbedder
+from tests.conftest import DeterministicFakeEmbedder, DeterministicFakeReranker
 
 
 def test_compute_recall_at_k() -> None:
@@ -71,6 +77,7 @@ def test_run_evaluation_offline_retrieval_only_writes_report(
     tmp_path: Path,
     test_settings: Settings,
     fake_embedder: DeterministicFakeEmbedder,
+    fake_reranker: DeterministicFakeReranker,
 ) -> None:
     output_file = tmp_path / "phase1_baseline.json"
     report = run_evaluation(
@@ -81,6 +88,7 @@ def test_run_evaluation_offline_retrieval_only_writes_report(
         retrieval_only=True,
         settings=test_settings,
         embedder=fake_embedder,
+        reranker=fake_reranker,
     )
 
     assert output_file.exists()
@@ -95,3 +103,51 @@ def test_run_evaluation_offline_retrieval_only_writes_report(
     assert 0.0 <= report.summary.mrr <= 1.0
     assert report.summary.p50_latency_ms >= 0.0
     assert report.summary.p95_latency_ms >= report.summary.p50_latency_ms
+
+
+def test_run_ablation_offline_compares_all_four_modes(
+    tmp_path: Path,
+    test_settings: Settings,
+    fake_embedder: DeterministicFakeEmbedder,
+    fake_reranker: DeterministicFakeReranker,
+) -> None:
+    output_file = tmp_path / "phase2_ablation.json"
+    ablation = run_ablation(
+        docs_dir=DEFAULT_DOCS_DIR,
+        dataset_path=DEFAULT_DATASET_PATH,
+        output_path=output_file,
+        top_k=5,
+        settings=test_settings,
+        embedder=fake_embedder,
+        reranker=fake_reranker,
+    )
+
+    assert output_file.exists()
+    persisted = json.loads(output_file.read_text(encoding="utf-8"))
+    assert set(persisted["modes"].keys()) == {"dense", "bm25", "hybrid", "hybrid_rerank"}
+    assert fake_reranker.calls == 20
+
+    markdown = format_ablation_markdown(ablation)
+    assert "| Mode | Recall@5 | MRR | Keyword Hit Rate | p50 Latency (ms) | p95 Latency (ms) |" in (
+        markdown
+    )
+    for mode in ("dense", "bm25", "hybrid", "hybrid_rerank"):
+        assert f"| `{mode}` |" in markdown
+
+
+def test_runner_cli_module_has_no_runpy_runtime_warning() -> None:
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-W",
+            "error::RuntimeWarning",
+            "-m",
+            "knowflow.evaluation.runner",
+            "--help",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "--compare-modes" in proc.stdout

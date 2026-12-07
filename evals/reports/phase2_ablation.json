@@ -1,0 +1,1877 @@
+{
+  "generated_at": "2026-12-07T14:07:11.820855+00:00",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "chunk_size": 500,
+  "chunk_overlap": 80,
+  "indexed_documents": 4,
+  "indexed_chunks": 20,
+  "top_k": 5,
+  "modes": {
+    "dense": {
+      "total_questions": 20,
+      "answerable_questions": 16,
+      "unanswerable_questions": 4,
+      "top_k": 5,
+      "recall_at_k": 1.0,
+      "mrr": 0.9187,
+      "keyword_hit_rate": 0.8958,
+      "p50_latency_ms": 43.076,
+      "p95_latency_ms": 48.421
+    },
+    "bm25": {
+      "total_questions": 20,
+      "answerable_questions": 16,
+      "unanswerable_questions": 4,
+      "top_k": 5,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "keyword_hit_rate": 1.0,
+      "p50_latency_ms": 2.305,
+      "p95_latency_ms": 4.12
+    },
+    "hybrid": {
+      "total_questions": 20,
+      "answerable_questions": 16,
+      "unanswerable_questions": 4,
+      "top_k": 5,
+      "recall_at_k": 1.0,
+      "mrr": 0.9531,
+      "keyword_hit_rate": 1.0,
+      "p50_latency_ms": 46.615,
+      "p95_latency_ms": 58.196
+    },
+    "hybrid_rerank": {
+      "total_questions": 20,
+      "answerable_questions": 16,
+      "unanswerable_questions": 4,
+      "top_k": 5,
+      "recall_at_k": 1.0,
+      "mrr": 0.9219,
+      "keyword_hit_rate": 1.0,
+      "p50_latency_ms": 452.297,
+      "p95_latency_ms": 2287.907
+    }
+  },
+  "reports": {
+    "dense": {
+      "generated_at": "2026-12-07T14:06:26.100159+00:00",
+      "mode": "retrieval_only",
+      "retrieval_mode": "dense",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "indexed_documents": 4,
+      "indexed_chunks": 20,
+      "summary": {
+        "total_questions": 20,
+        "answerable_questions": 16,
+        "unanswerable_questions": 4,
+        "top_k": 5,
+        "recall_at_k": 1.0,
+        "mrr": 0.9187,
+        "keyword_hit_rate": 0.8958,
+        "p50_latency_ms": 43.076,
+        "p95_latency_ms": 48.421
+      },
+      "by_category": {
+        "multi_doc_conflict": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 45.663,
+          "p95_latency_ms": 56.972
+        },
+        "single_doc_lookup": {
+          "count": 6,
+          "recall_at_k": 1.0,
+          "mrr": 0.8667,
+          "keyword_hit_rate": 0.8333,
+          "p50_latency_ms": 45.534,
+          "p95_latency_ms": 46.615
+        },
+        "unanswerable": {
+          "count": 4,
+          "recall_at_k": null,
+          "mrr": null,
+          "keyword_hit_rate": null,
+          "p50_latency_ms": 41.802,
+          "p95_latency_ms": 46.11
+        },
+        "version_change": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 0.9,
+          "keyword_hit_rate": 0.8667,
+          "p50_latency_ms": 40.438,
+          "p95_latency_ms": 46.75
+        }
+      },
+      "results": [
+        {
+          "id": "q01",
+          "category": "single_doc_lookup",
+          "question": "What is the daily domestic meal reimbursement cap during business travel?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 37.134,
+          "answer": null
+        },
+        {
+          "id": "q02",
+          "category": "single_doc_lookup",
+          "question": "What is the nightly hotel rate cap for Tier-1 high-cost cities like New York or London?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 46.034,
+          "answer": null
+        },
+        {
+          "id": "q03",
+          "category": "single_doc_lookup",
+          "question": "How many weeks of paid parental leave do primary and secondary caregivers receive?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 46.71,
+          "answer": null
+        },
+        {
+          "id": "q04",
+          "category": "single_doc_lookup",
+          "question": "How long must an employee work at Northstar Systems to qualify for a paid sabbatical, and how long is it?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.2,
+          "keyword_hit_rate": 0.0,
+          "retrieval_latency_ms": 43.245,
+          "answer": null
+        },
+        {
+          "id": "q05",
+          "category": "single_doc_lookup",
+          "question": "Within how many hours must a lost or stolen company laptop be reported to IT Security?",
+          "expected_sources": [
+            "employee_handbook_2024.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 45.035,
+          "answer": null
+        },
+        {
+          "id": "q06",
+          "category": "single_doc_lookup",
+          "question": "Above what dollar amount are itemized receipts required for corporate expenses, and how quickly must reports be submitted?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 46.329,
+          "answer": null
+        },
+        {
+          "id": "q07",
+          "category": "multi_doc_conflict",
+          "question": "How many annual paid vacation days do full-time employees get? Compare the 2024 handbook with the 2026 HR leave policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 42.732,
+          "answer": null
+        },
+        {
+          "id": "q08",
+          "category": "multi_doc_conflict",
+          "question": "Are employees allowed to work remotely internationally? Address any conflict between the 2024 handbook and the 2026 remote work policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 59.697,
+          "answer": null
+        },
+        {
+          "id": "q09",
+          "category": "multi_doc_conflict",
+          "question": "How many days per week can employees work remotely and which days are mandatory in-office according to both the 2024 and 2026 policies?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 45.663,
+          "answer": null
+        },
+        {
+          "id": "q10",
+          "category": "multi_doc_conflict",
+          "question": "What home office stipend and monthly internet allowance are provided under the 2024 handbook versus the 2026 remote work policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 46.07,
+          "answer": null
+        },
+        {
+          "id": "q11",
+          "category": "multi_doc_conflict",
+          "question": "What are the unused vacation carryover limits and deadlines in the 2024 handbook versus the 2026 HR leave policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 42.907,
+          "answer": null
+        },
+        {
+          "id": "q12",
+          "category": "version_change",
+          "question": "How did Northstar Systems update its annual vacation allowance and accrual rate in 2026?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "keyword_hit_rate": 0.3333,
+          "retrieval_latency_ms": 47.828,
+          "answer": null
+        },
+        {
+          "id": "q13",
+          "category": "version_change",
+          "question": "How did the deadline for using carried-over annual vacation days change in the 2026 HR leave update?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 38.731,
+          "answer": null
+        },
+        {
+          "id": "q14",
+          "category": "version_change",
+          "question": "What changed in February 2026 regarding Thursday in-office attendance requirements?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 42.44,
+          "answer": null
+        },
+        {
+          "id": "q15",
+          "category": "version_change",
+          "question": "How did the new-hire home office equipment stipend change from 2024 to 2026?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 39.334,
+          "answer": null
+        },
+        {
+          "id": "q16",
+          "category": "version_change",
+          "question": "Which sections of the 2024 Employee Handbook were superseded by the 2026 policies?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 40.438,
+          "answer": null
+        },
+        {
+          "id": "q17",
+          "category": "unanswerable",
+          "question": "What percentage does Northstar Systems match for employee 401(k) retirement contributions?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 42.717,
+          "answer": null
+        },
+        {
+          "id": "q18",
+          "category": "unanswerable",
+          "question": "What is the equity vesting schedule and cliff period for employee stock options?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 40.416,
+          "answer": null
+        },
+        {
+          "id": "q19",
+          "category": "unanswerable",
+          "question": "How much annual tuition reimbursement does Northstar Systems offer for graduate MBA programs?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 40.887,
+          "answer": null
+        },
+        {
+          "id": "q20",
+          "category": "unanswerable",
+          "question": "Does Northstar Systems provide subsidized pet insurance benefits for full-time employees?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 46.709,
+          "answer": null
+        }
+      ]
+    },
+    "bm25": {
+      "generated_at": "2026-12-07T14:06:26.146195+00:00",
+      "mode": "retrieval_only",
+      "retrieval_mode": "bm25",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "indexed_documents": 4,
+      "indexed_chunks": 20,
+      "summary": {
+        "total_questions": 20,
+        "answerable_questions": 16,
+        "unanswerable_questions": 4,
+        "top_k": 5,
+        "recall_at_k": 1.0,
+        "mrr": 1.0,
+        "keyword_hit_rate": 1.0,
+        "p50_latency_ms": 2.305,
+        "p95_latency_ms": 4.12
+      },
+      "by_category": {
+        "multi_doc_conflict": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 2.74,
+          "p95_latency_ms": 3.658
+        },
+        "single_doc_lookup": {
+          "count": 6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 3.114,
+          "p95_latency_ms": 5.101
+        },
+        "unanswerable": {
+          "count": 4,
+          "recall_at_k": null,
+          "mrr": null,
+          "keyword_hit_rate": null,
+          "p50_latency_ms": 1.667,
+          "p95_latency_ms": 2.35
+        },
+        "version_change": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 2.023,
+          "p95_latency_ms": 3.176
+        }
+      },
+      "results": [
+        {
+          "id": "q01",
+          "category": "single_doc_lookup",
+          "question": "What is the daily domestic meal reimbursement cap during business travel?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.683,
+          "answer": null
+        },
+        {
+          "id": "q02",
+          "category": "single_doc_lookup",
+          "question": "What is the nightly hotel rate cap for Tier-1 high-cost cities like New York or London?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 3.545,
+          "answer": null
+        },
+        {
+          "id": "q03",
+          "category": "single_doc_lookup",
+          "question": "How many weeks of paid parental leave do primary and secondary caregivers receive?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 5.451,
+          "answer": null
+        },
+        {
+          "id": "q04",
+          "category": "single_doc_lookup",
+          "question": "How long must an employee work at Northstar Systems to qualify for a paid sabbatical, and how long is it?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 4.05,
+          "answer": null
+        },
+        {
+          "id": "q05",
+          "category": "single_doc_lookup",
+          "question": "Within how many hours must a lost or stolen company laptop be reported to IT Security?",
+          "expected_sources": [
+            "employee_handbook_2024.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 1.833,
+          "answer": null
+        },
+        {
+          "id": "q06",
+          "category": "single_doc_lookup",
+          "question": "Above what dollar amount are itemized receipts required for corporate expenses, and how quickly must reports be submitted?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 1.67,
+          "answer": null
+        },
+        {
+          "id": "q07",
+          "category": "multi_doc_conflict",
+          "question": "How many annual paid vacation days do full-time employees get? Compare the 2024 handbook with the 2026 HR leave policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.96,
+          "answer": null
+        },
+        {
+          "id": "q08",
+          "category": "multi_doc_conflict",
+          "question": "Are employees allowed to work remotely internationally? Address any conflict between the 2024 handbook and the 2026 remote work policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.364,
+          "answer": null
+        },
+        {
+          "id": "q09",
+          "category": "multi_doc_conflict",
+          "question": "How many days per week can employees work remotely and which days are mandatory in-office according to both the 2024 and 2026 policies?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 3.833,
+          "answer": null
+        },
+        {
+          "id": "q10",
+          "category": "multi_doc_conflict",
+          "question": "What home office stipend and monthly internet allowance are provided under the 2024 handbook versus the 2026 remote work policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.74,
+          "answer": null
+        },
+        {
+          "id": "q11",
+          "category": "multi_doc_conflict",
+          "question": "What are the unused vacation carryover limits and deadlines in the 2024 handbook versus the 2026 HR leave policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.216,
+          "answer": null
+        },
+        {
+          "id": "q12",
+          "category": "version_change",
+          "question": "How did Northstar Systems update its annual vacation allowance and accrual rate in 2026?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.023,
+          "answer": null
+        },
+        {
+          "id": "q13",
+          "category": "version_change",
+          "question": "How did the deadline for using carried-over annual vacation days change in the 2026 HR leave update?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 2.246,
+          "answer": null
+        },
+        {
+          "id": "q14",
+          "category": "version_change",
+          "question": "What changed in February 2026 regarding Thursday in-office attendance requirements?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 1.771,
+          "answer": null
+        },
+        {
+          "id": "q15",
+          "category": "version_change",
+          "question": "How did the new-hire home office equipment stipend change from 2024 to 2026?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 1.975,
+          "answer": null
+        },
+        {
+          "id": "q16",
+          "category": "version_change",
+          "question": "Which sections of the 2024 Employee Handbook were superseded by the 2026 policies?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 3.408,
+          "answer": null
+        },
+        {
+          "id": "q17",
+          "category": "unanswerable",
+          "question": "What percentage does Northstar Systems match for employee 401(k) retirement contributions?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 2.469,
+          "answer": null
+        },
+        {
+          "id": "q18",
+          "category": "unanswerable",
+          "question": "What is the equity vesting schedule and cliff period for employee stock options?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 1.679,
+          "answer": null
+        },
+        {
+          "id": "q19",
+          "category": "unanswerable",
+          "question": "How much annual tuition reimbursement does Northstar Systems offer for graduate MBA programs?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 1.531,
+          "answer": null
+        },
+        {
+          "id": "q20",
+          "category": "unanswerable",
+          "question": "Does Northstar Systems provide subsidized pet insurance benefits for full-time employees?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 1.654,
+          "answer": null
+        }
+      ]
+    },
+    "hybrid": {
+      "generated_at": "2026-12-07T14:06:27.094968+00:00",
+      "mode": "retrieval_only",
+      "retrieval_mode": "hybrid",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "indexed_documents": 4,
+      "indexed_chunks": 20,
+      "summary": {
+        "total_questions": 20,
+        "answerable_questions": 16,
+        "unanswerable_questions": 4,
+        "top_k": 5,
+        "recall_at_k": 1.0,
+        "mrr": 0.9531,
+        "keyword_hit_rate": 1.0,
+        "p50_latency_ms": 46.615,
+        "p95_latency_ms": 58.196
+      },
+      "by_category": {
+        "multi_doc_conflict": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 56.207,
+          "p95_latency_ms": 58.807
+        },
+        "single_doc_lookup": {
+          "count": 6,
+          "recall_at_k": 1.0,
+          "mrr": 0.875,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 42.868,
+          "p95_latency_ms": 50.872
+        },
+        "unanswerable": {
+          "count": 4,
+          "recall_at_k": null,
+          "mrr": null,
+          "keyword_hit_rate": null,
+          "p50_latency_ms": 44.838,
+          "p95_latency_ms": 46.833
+        },
+        "version_change": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 45.024,
+          "p95_latency_ms": 48.123
+        }
+      },
+      "results": [
+        {
+          "id": "q01",
+          "category": "single_doc_lookup",
+          "question": "What is the daily domestic meal reimbursement cap during business travel?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 39.462,
+          "answer": null
+        },
+        {
+          "id": "q02",
+          "category": "single_doc_lookup",
+          "question": "What is the nightly hotel rate cap for Tier-1 high-cost cities like New York or London?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 44.895,
+          "answer": null
+        },
+        {
+          "id": "q03",
+          "category": "single_doc_lookup",
+          "question": "How many weeks of paid parental leave do primary and secondary caregivers receive?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 40.842,
+          "answer": null
+        },
+        {
+          "id": "q04",
+          "category": "single_doc_lookup",
+          "question": "How long must an employee work at Northstar Systems to qualify for a paid sabbatical, and how long is it?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.25,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 52.011,
+          "answer": null
+        },
+        {
+          "id": "q05",
+          "category": "single_doc_lookup",
+          "question": "Within how many hours must a lost or stolen company laptop be reported to IT Security?",
+          "expected_sources": [
+            "employee_handbook_2024.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 40.118,
+          "answer": null
+        },
+        {
+          "id": "q06",
+          "category": "single_doc_lookup",
+          "question": "Above what dollar amount are itemized receipts required for corporate expenses, and how quickly must reports be submitted?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 47.454,
+          "answer": null
+        },
+        {
+          "id": "q07",
+          "category": "multi_doc_conflict",
+          "question": "How many annual paid vacation days do full-time employees get? Compare the 2024 handbook with the 2026 HR leave policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 58.155,
+          "answer": null
+        },
+        {
+          "id": "q08",
+          "category": "multi_doc_conflict",
+          "question": "Are employees allowed to work remotely internationally? Address any conflict between the 2024 handbook and the 2026 remote work policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 48.997,
+          "answer": null
+        },
+        {
+          "id": "q09",
+          "category": "multi_doc_conflict",
+          "question": "How many days per week can employees work remotely and which days are mandatory in-office according to both the 2024 and 2026 policies?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 56.207,
+          "answer": null
+        },
+        {
+          "id": "q10",
+          "category": "multi_doc_conflict",
+          "question": "What home office stipend and monthly internet allowance are provided under the 2024 handbook versus the 2026 remote work policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 58.97,
+          "answer": null
+        },
+        {
+          "id": "q11",
+          "category": "multi_doc_conflict",
+          "question": "What are the unused vacation carryover limits and deadlines in the 2024 handbook versus the 2026 HR leave policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 49.136,
+          "answer": null
+        },
+        {
+          "id": "q12",
+          "category": "version_change",
+          "question": "How did Northstar Systems update its annual vacation allowance and accrual rate in 2026?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 47.345,
+          "answer": null
+        },
+        {
+          "id": "q13",
+          "category": "version_change",
+          "question": "How did the deadline for using carried-over annual vacation days change in the 2026 HR leave update?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 45.024,
+          "answer": null
+        },
+        {
+          "id": "q14",
+          "category": "version_change",
+          "question": "What changed in February 2026 regarding Thursday in-office attendance requirements?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 42.582,
+          "answer": null
+        },
+        {
+          "id": "q15",
+          "category": "version_change",
+          "question": "How did the new-hire home office equipment stipend change from 2024 to 2026?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 43.606,
+          "answer": null
+        },
+        {
+          "id": "q16",
+          "category": "version_change",
+          "question": "Which sections of the 2024 Employee Handbook were superseded by the 2026 policies?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 48.318,
+          "answer": null
+        },
+        {
+          "id": "q17",
+          "category": "unanswerable",
+          "question": "What percentage does Northstar Systems match for employee 401(k) retirement contributions?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 42.591,
+          "answer": null
+        },
+        {
+          "id": "q18",
+          "category": "unanswerable",
+          "question": "What is the equity vesting schedule and cliff period for employee stock options?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 43.373,
+          "answer": null
+        },
+        {
+          "id": "q19",
+          "category": "unanswerable",
+          "question": "How much annual tuition reimbursement does Northstar Systems offer for graduate MBA programs?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 46.303,
+          "answer": null
+        },
+        {
+          "id": "q20",
+          "category": "unanswerable",
+          "question": "Does Northstar Systems provide subsidized pet insurance benefits for full-time employees?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 46.927,
+          "answer": null
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "generated_at": "2026-12-07T14:07:11.820855+00:00",
+      "mode": "retrieval_only",
+      "retrieval_mode": "hybrid_rerank",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "chunk_size": 500,
+      "chunk_overlap": 80,
+      "indexed_documents": 4,
+      "indexed_chunks": 20,
+      "summary": {
+        "total_questions": 20,
+        "answerable_questions": 16,
+        "unanswerable_questions": 4,
+        "top_k": 5,
+        "recall_at_k": 1.0,
+        "mrr": 0.9219,
+        "keyword_hit_rate": 1.0,
+        "p50_latency_ms": 452.297,
+        "p95_latency_ms": 2287.907
+      },
+      "by_category": {
+        "multi_doc_conflict": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 462.097,
+          "p95_latency_ms": 500.384
+        },
+        "single_doc_lookup": {
+          "count": 6,
+          "recall_at_k": 1.0,
+          "mrr": 0.875,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 469.87,
+          "p95_latency_ms": 27235.784
+        },
+        "unanswerable": {
+          "count": 4,
+          "recall_at_k": null,
+          "mrr": null,
+          "keyword_hit_rate": null,
+          "p50_latency_ms": 438.471,
+          "p95_latency_ms": 448.305
+        },
+        "version_change": {
+          "count": 5,
+          "recall_at_k": 1.0,
+          "mrr": 0.9,
+          "keyword_hit_rate": 1.0,
+          "p50_latency_ms": 434.07,
+          "p95_latency_ms": 450.349
+        }
+      },
+      "results": [
+        {
+          "id": "q01",
+          "category": "single_doc_lookup",
+          "question": "What is the daily domestic meal reimbursement cap during business travel?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 36151.216,
+          "answer": null
+        },
+        {
+          "id": "q02",
+          "category": "single_doc_lookup",
+          "question": "What is the nightly hotel rate cap for Tier-1 high-cost cities like New York or London?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 453.014,
+          "answer": null
+        },
+        {
+          "id": "q03",
+          "category": "single_doc_lookup",
+          "question": "How many weeks of paid parental leave do primary and secondary caregivers receive?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 451.579,
+          "answer": null
+        },
+        {
+          "id": "q04",
+          "category": "single_doc_lookup",
+          "question": "How long must an employee work at Northstar Systems to qualify for a paid sabbatical, and how long is it?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.25,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 489.489,
+          "answer": null
+        },
+        {
+          "id": "q05",
+          "category": "single_doc_lookup",
+          "question": "Within how many hours must a lost or stolen company laptop be reported to IT Security?",
+          "expected_sources": [
+            "employee_handbook_2024.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 465.569,
+          "answer": null
+        },
+        {
+          "id": "q06",
+          "category": "single_doc_lookup",
+          "question": "Above what dollar amount are itemized receipts required for corporate expenses, and how quickly must reports be submitted?",
+          "expected_sources": [
+            "expense_policy_2025.txt"
+          ],
+          "retrieved_sources": [
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 474.171,
+          "answer": null
+        },
+        {
+          "id": "q07",
+          "category": "multi_doc_conflict",
+          "question": "How many annual paid vacation days do full-time employees get? Compare the 2024 handbook with the 2026 HR leave policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 505.628,
+          "answer": null
+        },
+        {
+          "id": "q08",
+          "category": "multi_doc_conflict",
+          "question": "Are employees allowed to work remotely internationally? Address any conflict between the 2024 handbook and the 2026 remote work policy.",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 427.14,
+          "answer": null
+        },
+        {
+          "id": "q09",
+          "category": "multi_doc_conflict",
+          "question": "How many days per week can employees work remotely and which days are mandatory in-office according to both the 2024 and 2026 policies?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 462.097,
+          "answer": null
+        },
+        {
+          "id": "q10",
+          "category": "multi_doc_conflict",
+          "question": "What home office stipend and monthly internet allowance are provided under the 2024 handbook versus the 2026 remote work policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 458.777,
+          "answer": null
+        },
+        {
+          "id": "q11",
+          "category": "multi_doc_conflict",
+          "question": "What are the unused vacation carryover limits and deadlines in the 2024 handbook versus the 2026 HR leave policy?",
+          "expected_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 479.406,
+          "answer": null
+        },
+        {
+          "id": "q12",
+          "category": "version_change",
+          "question": "How did Northstar Systems update its annual vacation allowance and accrual rate in 2026?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 397.84,
+          "answer": null
+        },
+        {
+          "id": "q13",
+          "category": "version_change",
+          "question": "How did the deadline for using carried-over annual vacation days change in the 2026 HR leave update?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 433.595,
+          "answer": null
+        },
+        {
+          "id": "q14",
+          "category": "version_change",
+          "question": "What changed in February 2026 regarding Thursday in-office attendance requirements?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 434.07,
+          "answer": null
+        },
+        {
+          "id": "q15",
+          "category": "version_change",
+          "question": "How did the new-hire home office equipment stipend change from 2024 to 2026?",
+          "expected_sources": [
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 454.052,
+          "answer": null
+        },
+        {
+          "id": "q16",
+          "category": "version_change",
+          "question": "Which sections of the 2024 Employee Handbook were superseded by the 2026 policies?",
+          "expected_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "retrieved_sources": [
+            "remote_work_policy_2026.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "keyword_hit_rate": 1.0,
+          "retrieval_latency_ms": 435.536,
+          "answer": null
+        },
+        {
+          "id": "q17",
+          "category": "unanswerable",
+          "question": "What percentage does Northstar Systems match for employee 401(k) retirement contributions?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "hr_leave_policy_2026.txt",
+            "expense_policy_2025.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 425.455,
+          "answer": null
+        },
+        {
+          "id": "q18",
+          "category": "unanswerable",
+          "question": "What is the equity vesting schedule and cliff period for employee stock options?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "hr_leave_policy_2026.txt",
+            "remote_work_policy_2026.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "remote_work_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 430.193,
+          "answer": null
+        },
+        {
+          "id": "q19",
+          "category": "unanswerable",
+          "question": "How much annual tuition reimbursement does Northstar Systems offer for graduate MBA programs?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "expense_policy_2025.txt",
+            "hr_leave_policy_2026.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 446.748,
+          "answer": null
+        },
+        {
+          "id": "q20",
+          "category": "unanswerable",
+          "question": "Does Northstar Systems provide subsidized pet insurance benefits for full-time employees?",
+          "expected_sources": [],
+          "retrieved_sources": [
+            "employee_handbook_2024.txt",
+            "expense_policy_2025.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt",
+            "employee_handbook_2024.txt"
+          ],
+          "recall_at_k": null,
+          "reciprocal_rank": null,
+          "keyword_hit_rate": null,
+          "retrieval_latency_ms": 448.58,
+          "answer": null
+        }
+      ]
+    }
+  }
+}

@@ -1,14 +1,17 @@
-"""Shared offline test doubles for embeddings and LLM generation."""
+"""Shared offline test doubles for embeddings, reranking, LLM generation, and in-memory stores."""
+
+from __future__ import annotations
 
 import hashlib
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 import pytest
 
 from knowflow.core.config import Settings
-from knowflow.retrieval.vector_store import QdrantVectorStore
+from knowflow.database.repository import DocumentRepository
+from knowflow.retrieval.vector_store import QdrantVectorStore, RetrievedChunk
 
 _WORD_RE = re.compile(r"[a-z0-9$]+")
 
@@ -53,6 +56,31 @@ class DeterministicFakeEmbedder:
         return self._encode_one(query)
 
 
+class DeterministicFakeReranker:
+    """Offline mock reranker scoring chunks by lexical query overlap without model downloads."""
+
+    def __init__(self) -> None:
+        self.calls: int = 0
+
+    def rerank(
+        self,
+        query: str,
+        chunks: Sequence[RetrievedChunk],
+        *,
+        top_k: int = 5,
+    ) -> list[RetrievedChunk]:
+        self.calls += 1
+        query_terms = set(_WORD_RE.findall(query.lower()))
+        scored: list[RetrievedChunk] = []
+        for chunk in chunks:
+            doc_terms = set(_WORD_RE.findall(f"{chunk.section_heading or ''} {chunk.text}".lower()))
+            overlap = len(query_terms & doc_terms) / max(len(query_terms), 1)
+            combined_score = round(overlap + 0.01 * chunk.score, 6)
+            scored.append(chunk.model_copy(update={"score": combined_score}))
+        scored.sort(key=lambda item: (item.score, item.chunk_id), reverse=True)
+        return scored[:top_k]
+
+
 class FakeLLMClient:
     """Offline mock LLM client that records prompts and returns a configurable response."""
 
@@ -78,10 +106,24 @@ def fake_embedder() -> DeterministicFakeEmbedder:
 
 
 @pytest.fixture
-def memory_vector_store(fake_embedder: DeterministicFakeEmbedder) -> QdrantVectorStore:
+def fake_reranker() -> DeterministicFakeReranker:
+    return DeterministicFakeReranker()
+
+
+@pytest.fixture
+def memory_vector_store(
+    fake_embedder: DeterministicFakeEmbedder,
+) -> Iterator[QdrantVectorStore]:
     store = QdrantVectorStore(location=":memory:", vector_size=fake_embedder.dimension)
     yield store
     store.close()
+
+
+@pytest.fixture
+def memory_repository() -> Iterator[DocumentRepository]:
+    repo = DocumentRepository(database_url="sqlite:///:memory:")
+    yield repo
+    repo.close()
 
 
 @pytest.fixture
@@ -97,6 +139,7 @@ def test_settings() -> Settings:
         app_env="testing",
         debug=False,
         qdrant_path=":memory:",
+        database_url="sqlite:///:memory:",
         chunk_size=120,
         chunk_overlap=20,
         retrieval_top_k=5,

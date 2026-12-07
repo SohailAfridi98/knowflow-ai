@@ -17,6 +17,8 @@ dependencies = [
     "qdrant-client>=1.12.0",
     "google-genai>=1.0.0",
     "python-multipart>=0.0.12",
+    "rank-bm25>=0.2.2",
+    "sqlalchemy>=2.0.0",
 ]
 
 [project.optional-dependencies]

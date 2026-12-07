@@ -1,29 +1,5 @@
-"""Baseline retrieval and Q&A evaluation harness."""
+"""Evaluation harness package for KnowFlow AI.
 
-from knowflow.evaluation.runner import (
-    CategoryMetrics,
-    EvalQuestion,
-    EvalReport,
-    EvalSummary,
-    QuestionEvalResult,
-    compute_keyword_hit_rate,
-    compute_percentile,
-    compute_recall_at_k,
-    compute_reciprocal_rank,
-    load_golden_dataset,
-    run_evaluation,
-)
-
-__all__ = [
-    "CategoryMetrics",
-    "EvalQuestion",
-    "EvalReport",
-    "EvalSummary",
-    "QuestionEvalResult",
-    "compute_keyword_hit_rate",
-    "compute_percentile",
-    "compute_recall_at_k",
-    "compute_reciprocal_rank",
-    "load_golden_dataset",
-    "run_evaluation",
-]
+Keep this module lightweight without eager submodule imports so
+`python -m knowflow.evaluation.runner` runs cleanly without a runpy RuntimeWarning.
+"""

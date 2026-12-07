@@ -1,4 +1,6 @@
-"""Baseline evaluation runner and retrieval metrics for KnowFlow AI."""
+"""Evaluation harness and retrieval ablation runner for KnowFlow AI."""
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -18,14 +20,19 @@ from knowflow.ingestion.parsers import SUPPORTED_EXTENSIONS
 from knowflow.ingestion.pipeline import IngestionPipeline
 from knowflow.llm.gemini_client import GeminiClient, LLMClient
 from knowflow.llm.qa_service import QAService
+from knowflow.retrieval.bm25_index import BM25Index
 from knowflow.retrieval.embedder import Embedder, LocalBGEEmbedder
-from knowflow.retrieval.vector_store import QdrantVectorStore, VectorStore
+from knowflow.retrieval.hybrid_retriever import HybridRetriever, RetrievalMode
+from knowflow.retrieval.reranker import LocalCrossEncoderReranker, Reranker
+from knowflow.retrieval.vector_store import QdrantVectorStore, RetrievalFilter, VectorStore
 
 logger = get_logger(__name__)
 
 DEFAULT_DOCS_DIR = Path("evals/sample_docs")
 DEFAULT_DATASET_PATH = Path("evals/golden_dataset.json")
 DEFAULT_REPORT_PATH = Path("evals/reports/phase1_baseline.json")
+DEFAULT_ABLATION_REPORT_PATH = Path("evals/reports/phase2_ablation.json")
+ABLATION_MODES: tuple[RetrievalMode, ...] = ("dense", "bm25", "hybrid", "hybrid_rerank")
 
 
 class EvalQuestion(BaseModel):
@@ -79,10 +86,11 @@ class EvalSummary(BaseModel):
 
 
 class EvalReport(BaseModel):
-    """Full serialized evaluation report."""
+    """Full serialized evaluation report for a single retrieval mode."""
 
     generated_at: str
     mode: str
+    retrieval_mode: RetrievalMode = "dense"
     embedding_model: str
     chunk_size: int
     chunk_overlap: int
@@ -91,6 +99,20 @@ class EvalReport(BaseModel):
     summary: EvalSummary
     by_category: dict[str, CategoryMetrics]
     results: list[QuestionEvalResult]
+
+
+class AblationReport(BaseModel):
+    """Multi-mode retrieval ablation report comparing dense, BM25, hybrid, and reranked modes."""
+
+    generated_at: str
+    embedding_model: str
+    chunk_size: int
+    chunk_overlap: int
+    indexed_documents: int
+    indexed_chunks: int
+    top_k: int
+    modes: dict[str, EvalSummary]
+    reports: dict[str, EvalReport]
 
 
 def compute_recall_at_k(
@@ -174,37 +196,22 @@ def _mean_or_none(values: Sequence[float | None]) -> float | None:
     return round(sum(present) / len(present), 4)
 
 
-def run_evaluation(
+def _index_sample_docs(
+    docs_dir: Path,
     *,
-    docs_dir: Path = DEFAULT_DOCS_DIR,
-    dataset_path: Path = DEFAULT_DATASET_PATH,
-    output_path: Path | None = DEFAULT_REPORT_PATH,
-    top_k: int = 5,
-    retrieval_only: bool = True,
-    settings: Settings | None = None,
-    embedder: Embedder | None = None,
-    vector_store: VectorStore | None = None,
-    llm_client: LLMClient | None = None,
-) -> EvalReport:
-    """Index sample documents, run golden dataset evaluation, and write the report."""
-    active_settings = settings or get_settings()
-    active_embedder: Embedder = embedder or LocalBGEEmbedder(
-        model_name=active_settings.embedding_model,
-    )
-    active_vector_store: VectorStore = vector_store or QdrantVectorStore(
-        location=":memory:",
-        vector_size=active_embedder.dimension,
-    )
+    embedder: Embedder,
+    vector_store: VectorStore,
+    settings: Settings,
+) -> tuple[int, int]:
     chunker = TextChunker(
-        chunk_size=active_settings.chunk_size,
-        chunk_overlap=active_settings.chunk_overlap,
+        chunk_size=settings.chunk_size,
+        chunk_overlap=settings.chunk_overlap,
     )
     pipeline = IngestionPipeline(
-        embedder=active_embedder,
-        vector_store=active_vector_store,
+        embedder=embedder,
+        vector_store=vector_store,
         chunker=chunker,
     )
-
     doc_files = sorted(
         path
         for path in docs_dir.iterdir()
@@ -214,33 +221,33 @@ def run_evaluation(
     for doc_file in doc_files:
         ingest_res = pipeline.ingest_file(doc_file)
         indexed_chunks += ingest_res.chunk_count
+    return len(doc_files), indexed_chunks
 
-    qa_service: QAService | None = None
-    if not retrieval_only:
-        api_key = (
-            active_settings.gemini_api_key.get_secret_value()
-            if active_settings.gemini_api_key is not None
-            else None
-        )
-        active_llm: LLMClient = llm_client or GeminiClient(
-            api_key=api_key,
-            model=active_settings.gemini_model,
-        )
-        qa_service = QAService(
-            embedder=active_embedder,
-            vector_store=active_vector_store,
-            llm_client=active_llm,
-            default_top_k=top_k,
-        )
 
-    questions = load_golden_dataset(dataset_path)
+def _evaluate_indexed_store(
+    *,
+    questions: Sequence[EvalQuestion],
+    retriever: HybridRetriever,
+    retrieval_mode: RetrievalMode,
+    top_k: int,
+    retrieval_only: bool,
+    settings: Settings,
+    indexed_documents: int,
+    indexed_chunks: int,
+    qa_service: QAService | None = None,
+) -> EvalReport:
     results: list[QuestionEvalResult] = []
     by_category_raw: dict[str, list[QuestionEvalResult]] = defaultdict(list)
+    eval_filter = RetrievalFilter(workspace_id="default", role="Admin", include_archived=True)
 
     for item in questions:
         start = time.perf_counter()
-        query_vector = active_embedder.embed_query(item.question)
-        retrieved_chunks = active_vector_store.search(query_vector, top_k=top_k)
+        retrieved_chunks = retriever.retrieve(
+            item.question,
+            top_k=top_k,
+            mode=retrieval_mode,
+            filters=eval_filter,
+        )
         retrieval_latency_ms = round((time.perf_counter() - start) * 1000.0, 3)
 
         retrieved_sources = [chunk.filename for chunk in retrieved_chunks]
@@ -248,8 +255,13 @@ def run_evaluation(
         rr = compute_reciprocal_rank(retrieved_sources, item.expected_sources)
 
         answer_text: str | None = None
-        if qa_service is not None:
-            qa_resp = qa_service.answer(item.question, top_k=top_k)
+        if not retrieval_only and qa_service is not None:
+            qa_resp = qa_service.answer(
+                item.question,
+                top_k=top_k,
+                retrieval_mode=retrieval_mode,
+                filters=eval_filter,
+            )
             answer_text = qa_resp.answer
             keyword_target = answer_text
         else:
@@ -299,17 +311,90 @@ def run_evaluation(
         p95_latency_ms=compute_percentile(all_latencies, 95),
     )
 
-    report = EvalReport(
+    return EvalReport(
         generated_at=datetime.now(tz=UTC).isoformat(),
         mode="retrieval_only" if retrieval_only else "full_rag",
-        embedding_model=active_settings.embedding_model,
-        chunk_size=active_settings.chunk_size,
-        chunk_overlap=active_settings.chunk_overlap,
-        indexed_documents=len(doc_files),
+        retrieval_mode=retrieval_mode,
+        embedding_model=settings.embedding_model,
+        chunk_size=settings.chunk_size,
+        chunk_overlap=settings.chunk_overlap,
+        indexed_documents=indexed_documents,
         indexed_chunks=indexed_chunks,
         summary=summary,
         by_category=by_category,
         results=results,
+    )
+
+
+def run_evaluation(
+    *,
+    docs_dir: Path = DEFAULT_DOCS_DIR,
+    dataset_path: Path = DEFAULT_DATASET_PATH,
+    output_path: Path | None = DEFAULT_REPORT_PATH,
+    top_k: int = 5,
+    retrieval_only: bool = True,
+    retrieval_mode: RetrievalMode = "dense",
+    settings: Settings | None = None,
+    embedder: Embedder | None = None,
+    vector_store: VectorStore | None = None,
+    reranker: Reranker | None = None,
+    llm_client: LLMClient | None = None,
+) -> EvalReport:
+    """Index sample documents, run golden dataset evaluation, and write the report."""
+    active_settings = settings or get_settings()
+    active_embedder: Embedder = embedder or LocalBGEEmbedder(
+        model_name=active_settings.embedding_model,
+    )
+    active_vector_store: VectorStore = vector_store or QdrantVectorStore(
+        location=":memory:",
+        vector_size=active_embedder.dimension,
+    )
+    active_reranker: Reranker = reranker or LocalCrossEncoderReranker()
+    retriever = HybridRetriever(
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        bm25_index=BM25Index(),
+        reranker=active_reranker,
+    )
+
+    indexed_docs, indexed_chunks = _index_sample_docs(
+        docs_dir,
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        settings=active_settings,
+    )
+
+    qa_service: QAService | None = None
+    if not retrieval_only:
+        api_key = (
+            active_settings.gemini_api_key.get_secret_value()
+            if active_settings.gemini_api_key is not None
+            else None
+        )
+        active_llm: LLMClient = llm_client or GeminiClient(
+            api_key=api_key,
+            model=active_settings.gemini_model,
+        )
+        qa_service = QAService(
+            embedder=active_embedder,
+            vector_store=active_vector_store,
+            llm_client=active_llm,
+            retriever=retriever,
+            default_top_k=top_k,
+            default_retrieval_mode=retrieval_mode,
+        )
+
+    questions = load_golden_dataset(dataset_path)
+    report = _evaluate_indexed_store(
+        questions=questions,
+        retriever=retriever,
+        retrieval_mode=retrieval_mode,
+        top_k=top_k,
+        retrieval_only=retrieval_only,
+        settings=active_settings,
+        indexed_documents=indexed_docs,
+        indexed_chunks=indexed_chunks,
+        qa_service=qa_service,
     )
 
     if output_path is not None:
@@ -320,8 +405,97 @@ def run_evaluation(
     return report
 
 
+def run_ablation(
+    *,
+    docs_dir: Path = DEFAULT_DOCS_DIR,
+    dataset_path: Path = DEFAULT_DATASET_PATH,
+    output_path: Path | None = DEFAULT_ABLATION_REPORT_PATH,
+    top_k: int = 5,
+    modes: Sequence[RetrievalMode] = ABLATION_MODES,
+    settings: Settings | None = None,
+    embedder: Embedder | None = None,
+    vector_store: VectorStore | None = None,
+    reranker: Reranker | None = None,
+) -> AblationReport:
+    """Compare dense, BM25, hybrid (RRF), and hybrid_rerank over the golden dataset."""
+    active_settings = settings or get_settings()
+    active_embedder: Embedder = embedder or LocalBGEEmbedder(
+        model_name=active_settings.embedding_model,
+    )
+    active_vector_store: VectorStore = vector_store or QdrantVectorStore(
+        location=":memory:",
+        vector_size=active_embedder.dimension,
+    )
+    active_reranker: Reranker = reranker or LocalCrossEncoderReranker()
+    retriever = HybridRetriever(
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        bm25_index=BM25Index(),
+        reranker=active_reranker,
+    )
+
+    indexed_docs, indexed_chunks = _index_sample_docs(
+        docs_dir,
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        settings=active_settings,
+    )
+    questions = load_golden_dataset(dataset_path)
+
+    mode_summaries: dict[str, EvalSummary] = {}
+    mode_reports: dict[str, EvalReport] = {}
+    for mode in modes:
+        report = _evaluate_indexed_store(
+            questions=questions,
+            retriever=retriever,
+            retrieval_mode=mode,
+            top_k=top_k,
+            retrieval_only=True,
+            settings=active_settings,
+            indexed_documents=indexed_docs,
+            indexed_chunks=indexed_chunks,
+        )
+        mode_summaries[mode] = report.summary
+        mode_reports[mode] = report
+
+    ablation = AblationReport(
+        generated_at=datetime.now(tz=UTC).isoformat(),
+        embedding_model=active_settings.embedding_model,
+        chunk_size=active_settings.chunk_size,
+        chunk_overlap=active_settings.chunk_overlap,
+        indexed_documents=indexed_docs,
+        indexed_chunks=indexed_chunks,
+        top_k=top_k,
+        modes=mode_summaries,
+        reports=mode_reports,
+    )
+
+    if output_path is not None:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(ablation.model_dump_json(indent=2), encoding="utf-8")
+        logger.info("Wrote ablation report", extra={"output_path": str(output_path)})
+
+    return ablation
+
+
+def format_ablation_markdown(report: AblationReport) -> str:
+    """Format an AblationReport as a clean Markdown comparison table."""
+    k = report.top_k
+    lines = [
+        f"| Mode | Recall@{k} | MRR | Keyword Hit Rate | p50 Latency (ms) | p95 Latency (ms) |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for mode, summary in report.modes.items():
+        lines.append(
+            f"| `{mode}` | {summary.recall_at_k:.4f} | {summary.mrr:.4f} | "
+            f"{summary.keyword_hit_rate:.4f} | {summary.p50_latency_ms:.2f} | "
+            f"{summary.p95_latency_ms:.2f} |"
+        )
+    return "\n".join(lines)
+
+
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run KnowFlow AI baseline evaluation harness.")
+    parser = argparse.ArgumentParser(description="Run KnowFlow AI evaluation harness.")
     parser.add_argument(
         "--docs-dir",
         type=Path,
@@ -337,7 +511,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output",
         type=Path,
-        default=DEFAULT_REPORT_PATH,
+        default=None,
         help="Path to write the JSON evaluation report.",
     )
     parser.add_argument(
@@ -347,9 +521,20 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Number of chunks to retrieve per query (default: 5).",
     )
     parser.add_argument(
+        "--retrieval-mode",
+        choices=list(ABLATION_MODES),
+        default="dense",
+        help="Retrieval mode for single-mode evaluation (default: dense).",
+    )
+    parser.add_argument(
         "--retrieval-only",
         action="store_true",
         help="Evaluate retrieval metrics only without calling Gemini.",
+    )
+    parser.add_argument(
+        "--compare-modes",
+        action="store_true",
+        help="Compare dense, bm25, hybrid, and hybrid_rerank modes and write phase2_ablation.json.",
     )
     return parser.parse_args(argv)
 
@@ -362,22 +547,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         secret_values=settings.secret_values(),
     )
 
+    if args.compare_modes:
+        output_path = args.output or DEFAULT_ABLATION_REPORT_PATH
+        ablation = run_ablation(
+            docs_dir=args.docs_dir,
+            dataset_path=args.dataset,
+            output_path=output_path,
+            top_k=args.top_k,
+            settings=settings,
+        )
+        print(
+            f"KnowFlow Phase 2 Retrieval Ablation | Docs: {ablation.indexed_documents} | "
+            f"Chunks: {ablation.indexed_chunks}\n"
+        )
+        print(format_ablation_markdown(ablation))
+        print(f"\nReport saved to: {output_path}")
+        return 0
+
+    output_path = args.output or DEFAULT_REPORT_PATH
     report = run_evaluation(
         docs_dir=args.docs_dir,
         dataset_path=args.dataset,
-        output_path=args.output,
+        output_path=output_path,
         top_k=args.top_k,
         retrieval_only=args.retrieval_only,
+        retrieval_mode=args.retrieval_mode,
         settings=settings,
     )
     s = report.summary
     print(
-        f"KnowFlow Phase 1 Eval ({report.mode}) | Docs: {report.indexed_documents} | "
-        f"Chunks: {report.indexed_chunks}\n"
+        f"KnowFlow Eval ({report.mode}, retrieval={report.retrieval_mode}) | "
+        f"Docs: {report.indexed_documents} | Chunks: {report.indexed_chunks}\n"
         f"Recall@{s.top_k}: {s.recall_at_k:.4f} | MRR: {s.mrr:.4f} | "
         f"Keyword Hit Rate: {s.keyword_hit_rate:.4f}\n"
         f"Retrieval Latency p50: {s.p50_latency_ms:.2f}ms | p95: {s.p95_latency_ms:.2f}ms\n"
-        f"Report saved to: {args.output}"
+        f"Report saved to: {output_path}"
     )
     return 0
 

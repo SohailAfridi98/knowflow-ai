@@ -1,10 +1,14 @@
 """Structure-aware text chunker producing typed Chunk models."""
 
+from __future__ import annotations
+
 import re
 import uuid
+from collections.abc import Sequence
 
 from pydantic import BaseModel, Field
 
+from knowflow.database.models import DocumentStatus, normalize_roles
 from knowflow.ingestion.parsers import ParsedDocument, normalize_whitespace
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\[(])")
@@ -12,7 +16,7 @@ _TOKEN_RE = re.compile(r"\w+|[^\w\s]")
 
 
 class Chunk(BaseModel):
-    """A single indexed text chunk with source provenance metadata."""
+    """A single indexed text chunk with source, RBAC, and version provenance metadata."""
 
     chunk_id: str
     doc_id: str
@@ -21,6 +25,11 @@ class Chunk(BaseModel):
     section_heading: str | None = None
     chunk_index: int = Field(ge=0)
     text: str
+    workspace_id: str = "default"
+    allowed_roles: list[str] = Field(default_factory=lambda: ["All"])
+    version: str = "1.0"
+    effective_date: str | None = None
+    status: DocumentStatus = "active"
 
 
 def estimate_token_count(text: str) -> int:
@@ -140,8 +149,19 @@ class TextChunker:
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
 
-    def chunk_document(self, document: ParsedDocument, *, doc_id: str) -> list[Chunk]:
+    def chunk_document(
+        self,
+        document: ParsedDocument,
+        *,
+        doc_id: str,
+        workspace_id: str = "default",
+        allowed_roles: Sequence[str] | str | None = None,
+        version: str = "1.0",
+        effective_date: str | None = None,
+        status: DocumentStatus = "active",
+    ) -> list[Chunk]:
         """Split a ParsedDocument into sequential, metadata-rich Chunk models."""
+        roles = normalize_roles(allowed_roles)
         chunks: list[Chunk] = []
         chunk_index = 0
 
@@ -168,6 +188,11 @@ class TextChunker:
                         section_heading=section.section_heading,
                         chunk_index=chunk_index,
                         text=piece,
+                        workspace_id=workspace_id,
+                        allowed_roles=roles,
+                        version=version,
+                        effective_date=effective_date,
+                        status=status,
                     )
                 )
                 chunk_index += 1
