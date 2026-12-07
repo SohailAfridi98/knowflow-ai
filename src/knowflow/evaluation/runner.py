@@ -1,10 +1,12 @@
-"""Evaluation harness and retrieval ablation runner for KnowFlow AI."""
+"""Evaluation harness, retrieval ablation, and Phase 3 agentic runner for KnowFlow AI."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import re
 import time
 from collections import defaultdict
 from collections.abc import Sequence
@@ -13,18 +15,32 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from knowflow.agents.graph import (
+    REWRITE_SYSTEM_PROMPT,
+    VERIFICATION_SYSTEM_PROMPT,
+    AgenticOrchestrator,
+    extract_content_terms,
+)
+from knowflow.agents.query_router import ROUTER_SYSTEM_PROMPT, heuristic_route_question
+from knowflow.agents.state import QueryRoute
 from knowflow.core.config import Settings, get_settings
 from knowflow.core.logging import configure_logging, get_logger
+from knowflow.database.models import DocumentStatus
 from knowflow.ingestion.chunker import TextChunker
 from knowflow.ingestion.parsers import SUPPORTED_EXTENSIONS
 from knowflow.ingestion.pipeline import IngestionPipeline
 from knowflow.llm.gemini_client import GeminiClient, LLMClient
-from knowflow.llm.qa_service import QAService
+from knowflow.llm.qa_service import INSUFFICIENT_EVIDENCE_MESSAGE, QAService
 from knowflow.retrieval.bm25_index import BM25Index
 from knowflow.retrieval.embedder import Embedder, LocalBGEEmbedder
 from knowflow.retrieval.hybrid_retriever import HybridRetriever, RetrievalMode
 from knowflow.retrieval.reranker import LocalCrossEncoderReranker, Reranker
-from knowflow.retrieval.vector_store import QdrantVectorStore, RetrievalFilter, VectorStore
+from knowflow.retrieval.vector_store import (
+    QdrantVectorStore,
+    RetrievalFilter,
+    RetrievedChunk,
+    VectorStore,
+)
 
 logger = get_logger(__name__)
 
@@ -32,7 +48,25 @@ DEFAULT_DOCS_DIR = Path("evals/sample_docs")
 DEFAULT_DATASET_PATH = Path("evals/golden_dataset.json")
 DEFAULT_REPORT_PATH = Path("evals/reports/phase1_baseline.json")
 DEFAULT_ABLATION_REPORT_PATH = Path("evals/reports/phase2_ablation.json")
+DEFAULT_AGENT_REPORT_PATH = Path("evals/reports/phase3_agentic.json")
 ABLATION_MODES: tuple[RetrievalMode, ...] = ("dense", "bm25", "hybrid", "hybrid_rerank")
+
+_CATEGORY_TO_EXPECTED_ROUTE: dict[str, QueryRoute] = {
+    "single_doc_lookup": "direct_lookup",
+    "multi_doc_conflict": "multi_doc_compare",
+    "version_change": "version_diff",
+    "unanswerable": "abstain",
+}
+
+_SAMPLE_DOC_GOVERNANCE: dict[str, tuple[str, str, DocumentStatus]] = {
+    "employee_handbook_2024.txt": ("2024.1", "2024-01-01", "archived"),
+    "expense_policy_2025.txt": ("2025.2", "2025-04-01", "active"),
+    "hr_leave_policy_2026.txt": ("2026.1", "2026-01-01", "active"),
+    "remote_work_policy_2026.txt": ("2026.1", "2026-02-01", "active"),
+}
+
+_SMOKE_WORD_RE = re.compile(r"[a-z0-9$]+")
+_SOURCE_HEADER_RE = re.compile(r"\[Source \d+:\s*([^,\]]+),\s*p\.\s*(\d+)")
 
 
 class EvalQuestion(BaseModel):
@@ -113,6 +147,160 @@ class AblationReport(BaseModel):
     top_k: int
     modes: dict[str, EvalSummary]
     reports: dict[str, EvalReport]
+
+
+class AgentQuestionEvalResult(BaseModel):
+    """Per-question evaluation metrics for the Phase 3 LangGraph agent."""
+
+    id: str
+    category: str
+    question: str
+    expected_route: QueryRoute
+    actual_route: QueryRoute
+    route_correct: bool
+    expected_abstain: bool
+    abstained: bool
+    conflict_count: int
+    authoritative_source: str | None = None
+    retry_count: int
+    verification_passed: bool
+    latency_ms: float
+
+
+class AgentEvalSummary(BaseModel):
+    """Aggregated Phase 3 agentic evaluation metrics."""
+
+    total_questions: int
+    route_accuracy: float
+    abstention_accuracy: float
+    false_abstention_rate: float
+    conflict_detection_rate: float
+    p50_latency_ms: float
+    p95_latency_ms: float
+
+
+class AgentEvalReport(BaseModel):
+    """Full serialized Phase 3 agentic evaluation report."""
+
+    generated_at: str
+    mode: str
+    indexed_documents: int
+    indexed_chunks: int
+    summary: AgentEvalSummary
+    results: list[AgentQuestionEvalResult]
+
+
+class _OfflineSmokeEmbedder:
+    """Deterministic offline embedder for --offline-smoke agent runs."""
+
+    def __init__(self, dim: int = 64) -> None:
+        self._dim = dim
+
+    @property
+    def dimension(self) -> int:
+        return self._dim
+
+    def _encode_one(self, text: str) -> list[float]:
+        vec = [0.0] * self._dim
+        tokens = _SMOKE_WORD_RE.findall(text.lower())
+        if not tokens:
+            vec[0] = 1.0
+            return vec
+        for token in tokens:
+            digest = hashlib.sha256(token.encode("utf-8")).digest()
+            bucket = int.from_bytes(digest[:4], "little") % self._dim
+            sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+            vec[bucket] += sign
+        norm = math.sqrt(sum(v * v for v in vec))
+        return [v / norm for v in vec] if norm > 0 else [1.0] + [0.0] * (self._dim - 1)
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        return [self._encode_one(t) for t in texts]
+
+    def embed_query(self, query: str) -> list[float]:
+        return self._encode_one(query)
+
+
+class _OfflineSmokeReranker:
+    """Deterministic lexical overlap reranker for --offline-smoke runs."""
+
+    def rerank(
+        self,
+        query: str,
+        chunks: Sequence[RetrievedChunk],
+        *,
+        top_k: int = 5,
+    ) -> list[RetrievedChunk]:
+        q_terms = set(_SMOKE_WORD_RE.findall(query.lower()))
+        scored = []
+        for chunk in chunks:
+            chunk_text = f"{chunk.section_heading or ''} {chunk.text}".lower()
+            c_terms = set(_SMOKE_WORD_RE.findall(chunk_text))
+            overlap = len(q_terms & c_terms) / max(len(q_terms), 1)
+            new_score = round(overlap + 0.01 * chunk.score, 6)
+            scored.append(chunk.model_copy(update={"score": new_score}))
+        scored.sort(key=lambda c: (c.score, c.chunk_id), reverse=True)
+        return scored[:top_k]
+
+
+class _OfflineSmokeLLMClient:
+    """Deterministic offline LLM double exercising every LangGraph agent prompt."""
+
+    def generate(self, *, system_prompt: str, user_prompt: str) -> str:
+        if system_prompt == ROUTER_SYSTEM_PROMPT:
+            question = user_prompt.replace("Question:", "").strip()
+            decision = heuristic_route_question(question)
+            return decision.model_dump_json()
+
+        if system_prompt == REWRITE_SYSTEM_PROMPT:
+            terms = " ".join(sorted(extract_content_terms(user_prompt)))
+            return f"{terms} policy guideline" if terms else "enterprise policy"
+
+        if system_prompt == VERIFICATION_SYSTEM_PROMPT:
+            matched_headers = _SOURCE_HEADER_RE.findall(user_prompt)
+            sources = list(dict.fromkeys(m[0].strip() for m in matched_headers))
+            if INSUFFICIENT_EVIDENCE_MESSAGE.lower() in user_prompt.lower():
+                return json.dumps(
+                    {
+                        "supported": False,
+                        "abstain": True,
+                        "authoritative_source": None,
+                        "conflicts": [],
+                    }
+                )
+            conflicts: list[dict[str, str]] = []
+            has_2024 = "employee_handbook_2024.txt" in sources
+            newer_docs = [s for s in sources if "2026" in s]
+            if has_2024 and newer_docs:
+                newer = newer_docs[0]
+                conflicts.append(
+                    {
+                        "topic": "Policy update between 2024 handbook and 2026 policy",
+                        "doc_a": "employee_handbook_2024.txt",
+                        "value_a": "2024 legacy policy terms",
+                        "doc_b": newer,
+                        "value_b": "2026 updated policy terms",
+                        "authoritative_doc": newer,
+                        "resolution_reason": f"{newer} supersedes employee_handbook_2024.txt.",
+                    }
+                )
+            auth = newer_docs[0] if newer_docs else (sources[0] if sources else None)
+            return json.dumps(
+                {
+                    "supported": True,
+                    "abstain": False,
+                    "authoritative_source": auth,
+                    "conflicts": conflicts,
+                }
+            )
+
+        # Grounded synthesis prompt
+        matches = _SOURCE_HEADER_RE.findall(user_prompt)
+        if not matches:
+            return INSUFFICIENT_EVIDENCE_MESSAGE
+        unique_cites = list(dict.fromkeys(f"[{fn.strip()}, p. {pg.strip()}]" for fn, pg in matches))
+        cite_str = " and ".join(unique_cites[:2])
+        return f"Grounded answer synthesized from policy documents {cite_str}."
 
 
 def compute_recall_at_k(
@@ -219,7 +407,16 @@ def _index_sample_docs(
     )
     indexed_chunks = 0
     for doc_file in doc_files:
-        ingest_res = pipeline.ingest_file(doc_file)
+        version, effective_date, status = _SAMPLE_DOC_GOVERNANCE.get(
+            doc_file.name,
+            ("1.0", None, "active"),
+        )
+        ingest_res = pipeline.ingest_file(
+            doc_file,
+            version=version,
+            effective_date=effective_date,
+            status=status,
+        )
         indexed_chunks += ingest_res.chunk_count
     return len(doc_files), indexed_chunks
 
@@ -478,6 +675,149 @@ def run_ablation(
     return ablation
 
 
+def run_agent_evaluation(
+    *,
+    docs_dir: Path = DEFAULT_DOCS_DIR,
+    dataset_path: Path = DEFAULT_DATASET_PATH,
+    output_path: Path | None = DEFAULT_AGENT_REPORT_PATH,
+    top_k: int = 5,
+    max_retries: int = 2,
+    offline_smoke: bool = False,
+    settings: Settings | None = None,
+    embedder: Embedder | None = None,
+    vector_store: VectorStore | None = None,
+    reranker: Reranker | None = None,
+    llm_client: LLMClient | None = None,
+) -> AgentEvalReport:
+    """Evaluate Phase 3 agent routing, abstention, conflict detection, and latency."""
+    active_settings = settings or get_settings()
+
+    if offline_smoke:
+        active_embedder: Embedder = embedder or _OfflineSmokeEmbedder()
+        active_reranker: Reranker = reranker or _OfflineSmokeReranker()
+        active_llm: LLMClient = llm_client or _OfflineSmokeLLMClient()
+        mode_label = "offline_smoke"
+    else:
+        active_embedder = embedder or LocalBGEEmbedder(model_name=active_settings.embedding_model)
+        active_reranker = reranker or LocalCrossEncoderReranker()
+        api_key = (
+            active_settings.gemini_api_key.get_secret_value()
+            if active_settings.gemini_api_key is not None
+            else None
+        )
+        active_llm = llm_client or GeminiClient(
+            api_key=api_key,
+            model=active_settings.gemini_model,
+        )
+        mode_label = "live_gemini"
+
+    active_vector_store: VectorStore = vector_store or QdrantVectorStore(
+        location=":memory:",
+        vector_size=active_embedder.dimension,
+    )
+    retriever = HybridRetriever(
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        bm25_index=BM25Index(),
+        reranker=active_reranker,
+    )
+    indexed_docs, indexed_chunks = _index_sample_docs(
+        docs_dir,
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        settings=active_settings,
+    )
+
+    orchestrator = AgenticOrchestrator(
+        retriever=retriever,
+        llm_client=active_llm,
+        default_top_k=top_k,
+        default_max_retries=max_retries,
+    )
+    questions = load_golden_dataset(dataset_path)
+    eval_filter = RetrievalFilter(workspace_id="default", role="Admin", include_archived=True)
+
+    results: list[AgentQuestionEvalResult] = []
+    for item in questions:
+        expected_route = _CATEGORY_TO_EXPECTED_ROUTE.get(item.category, "direct_lookup")
+        expected_abstain = item.category == "unanswerable"
+        response = orchestrator.run(
+            item.question,
+            filters=eval_filter,
+            top_k=top_k,
+            max_retries=max_retries,
+        )
+        route_correct = (
+            response.abstained if expected_abstain else (response.route == expected_route)
+        )
+        results.append(
+            AgentQuestionEvalResult(
+                id=item.id,
+                category=item.category,
+                question=item.question,
+                expected_route=expected_route,
+                actual_route=response.route,
+                route_correct=route_correct,
+                expected_abstain=expected_abstain,
+                abstained=response.abstained,
+                conflict_count=len(response.conflicts),
+                authoritative_source=response.authoritative_source,
+                retry_count=response.trace.retry_count,
+                verification_passed=response.trace.verification_passed,
+                latency_ms=response.trace.latency_ms,
+            )
+        )
+
+    answerable = [r for r in results if not r.expected_abstain]
+    unanswerable = [r for r in results if r.expected_abstain]
+    conflict_questions = [r for r in results if r.category == "multi_doc_conflict"]
+    latencies = [r.latency_ms for r in results]
+
+    route_accuracy = (
+        round(sum(1 for r in answerable if r.route_correct) / len(answerable), 4)
+        if answerable
+        else 0.0
+    )
+    abstention_accuracy = (
+        round(sum(1 for r in unanswerable if r.abstained) / len(unanswerable), 4)
+        if unanswerable
+        else 0.0
+    )
+    false_abstention_rate = (
+        round(sum(1 for r in answerable if r.abstained) / len(answerable), 4)
+        if answerable
+        else 0.0
+    )
+    conflict_hits = sum(1 for r in conflict_questions if r.conflict_count > 0)
+    conflict_detection_rate = (
+        round(conflict_hits / len(conflict_questions), 4) if conflict_questions else 0.0
+    )
+
+    report = AgentEvalReport(
+        generated_at=datetime.now(tz=UTC).isoformat(),
+        mode=mode_label,
+        indexed_documents=indexed_docs,
+        indexed_chunks=indexed_chunks,
+        summary=AgentEvalSummary(
+            total_questions=len(results),
+            route_accuracy=route_accuracy,
+            abstention_accuracy=abstention_accuracy,
+            false_abstention_rate=false_abstention_rate,
+            conflict_detection_rate=conflict_detection_rate,
+            p50_latency_ms=compute_percentile(latencies, 50),
+            p95_latency_ms=compute_percentile(latencies, 95),
+        ),
+        results=results,
+    )
+
+    if output_path is not None:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        logger.info("Wrote Phase 3 agentic report", extra={"output_path": str(output_path)})
+
+    return report
+
+
 def format_ablation_markdown(report: AblationReport) -> str:
     """Format an AblationReport as a clean Markdown comparison table."""
     k = report.top_k
@@ -521,6 +861,12 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Number of chunks to retrieve per query (default: 5).",
     )
     parser.add_argument(
+        "--max-retries",
+        type=int,
+        default=2,
+        help="Maximum self-correction retries for --eval-agent (default: 2).",
+    )
+    parser.add_argument(
         "--retrieval-mode",
         choices=list(ABLATION_MODES),
         default="dense",
@@ -536,6 +882,16 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Compare dense, bm25, hybrid, and hybrid_rerank modes and write phase2_ablation.json.",
     )
+    parser.add_argument(
+        "--eval-agent",
+        action="store_true",
+        help="Evaluate Phase 3 LangGraph agent routing, abstention, and conflict detection.",
+    )
+    parser.add_argument(
+        "--offline-smoke",
+        action="store_true",
+        help="Use deterministic offline mocks with --eval-agent (zero downloads or API calls).",
+    )
     return parser.parse_args(argv)
 
 
@@ -546,6 +902,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         level="DEBUG" if settings.debug else "INFO",
         secret_values=settings.secret_values(),
     )
+
+    if args.eval_agent:
+        output_path = args.output or DEFAULT_AGENT_REPORT_PATH
+        agent_report = run_agent_evaluation(
+            docs_dir=args.docs_dir,
+            dataset_path=args.dataset,
+            output_path=output_path,
+            top_k=args.top_k,
+            max_retries=args.max_retries,
+            offline_smoke=args.offline_smoke,
+            settings=settings,
+        )
+        s = agent_report.summary
+        print(
+            f"KnowFlow Phase 3 Agent Eval ({agent_report.mode}) | "
+            f"Docs: {agent_report.indexed_documents} | Chunks: {agent_report.indexed_chunks}\n"
+            f"Route Accuracy: {s.route_accuracy:.4f} | "
+            f"Abstention Accuracy (q17-q20): {s.abstention_accuracy:.4f} | "
+            f"Conflict Detection (q07-q11): {s.conflict_detection_rate:.4f}\n"
+            f"Latency p50: {s.p50_latency_ms:.2f}ms | p95: {s.p95_latency_ms:.2f}ms\n"
+            f"Report saved to: {output_path}"
+        )
+        return 0
 
     if args.compare_modes:
         output_path = args.output or DEFAULT_ABLATION_REPORT_PATH

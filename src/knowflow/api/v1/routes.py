@@ -8,6 +8,8 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from knowflow.agents.graph import AgenticOrchestrator
+from knowflow.agents.state import AgenticQueryResponse
 from knowflow.database.models import DocumentMetadata, DocumentStatus
 from knowflow.database.repository import DocumentRepository
 from knowflow.ingestion.parsers import SUPPORTED_EXTENSIONS, UnsupportedFileTypeError
@@ -52,6 +54,17 @@ class QueryRequest(BaseModel):
     retrieval_mode: RetrievalMode = "hybrid_rerank"
 
 
+class AgenticQueryRequest(BaseModel):
+    """Request payload for the Phase 3 LangGraph agentic orchestrator."""
+
+    question: str = Field(min_length=1)
+    role: str = Field(default="All", min_length=1)
+    workspace_id: str = Field(default="default", min_length=1)
+    include_archived: bool = True
+    top_k: int | None = Field(default=None, gt=0, le=50)
+    max_retries: int = Field(default=2, ge=0, le=5)
+
+
 def _get_ingestion_pipeline(request: Request) -> IngestionPipeline:
     return request.app.state.ingestion_pipeline
 
@@ -62,6 +75,10 @@ def _get_repository(request: Request) -> DocumentRepository:
 
 def _get_qa_service(request: Request) -> QAService:
     return request.app.state.qa_service
+
+
+def _get_agent_orchestrator(request: Request) -> AgenticOrchestrator:
+    return request.app.state.agent_orchestrator
 
 
 @router.post("/documents/upload", response_model=IngestionResult)
@@ -169,6 +186,33 @@ def query_documents(request: Request, payload: QueryRequest) -> QueryResponse:
             top_k=payload.top_k,
             retrieval_mode=payload.retrieval_mode,
             filters=retrieval_filter,
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/agent/query", response_model=AgenticQueryResponse)
+def agentic_query_documents(
+    request: Request,
+    payload: AgenticQueryRequest,
+) -> AgenticQueryResponse:
+    """Execute the LangGraph agentic orchestrator with routing, retries, RBAC, and verification."""
+    question = payload.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question must not be blank.")
+
+    retrieval_filter = RetrievalFilter(
+        workspace_id=payload.workspace_id.strip() or "default",
+        role=payload.role.strip() or "All",
+        include_archived=payload.include_archived,
+    )
+    orchestrator = _get_agent_orchestrator(request)
+    try:
+        return orchestrator.run(
+            question,
+            filters=retrieval_filter,
+            top_k=payload.top_k,
+            max_retries=payload.max_retries,
         )
     except LLMConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

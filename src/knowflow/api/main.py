@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from knowflow import __version__
+from knowflow.agents.graph import AgenticOrchestrator
 from knowflow.api.v1.routes import router as v1_router
 from knowflow.core.config import Settings, get_settings
 from knowflow.core.logging import configure_logging, get_logger
@@ -42,6 +43,7 @@ def create_app(
     repository: DocumentRepository | None = None,
     reranker: Reranker | None = None,
     llm_client: LLMClient | None = None,
+    orchestrator: AgenticOrchestrator | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application."""
     active_settings = settings or get_settings()
@@ -95,6 +97,11 @@ def create_app(
         default_top_k=active_settings.retrieval_top_k,
         default_retrieval_mode="hybrid_rerank",
     )
+    agent_orchestrator = orchestrator or AgenticOrchestrator(
+        retriever=active_retriever,
+        llm_client=active_llm_client,
+        default_top_k=active_settings.retrieval_top_k,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -133,6 +140,7 @@ def create_app(
     application.state.llm_client = active_llm_client
     application.state.ingestion_pipeline = ingestion_pipeline
     application.state.qa_service = qa_service
+    application.state.agent_orchestrator = agent_orchestrator
 
     @application.get("/health", response_model=HealthResponse, tags=["system"])
     def health_check() -> HealthResponse:

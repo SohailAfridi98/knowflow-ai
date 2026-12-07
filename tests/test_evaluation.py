@@ -20,6 +20,7 @@ from knowflow.evaluation.runner import (
     format_ablation_markdown,
     load_golden_dataset,
     run_ablation,
+    run_agent_evaluation,
     run_evaluation,
 )
 from tests.conftest import DeterministicFakeEmbedder, DeterministicFakeReranker
@@ -135,6 +136,31 @@ def test_run_ablation_offline_compares_all_four_modes(
         assert f"| `{mode}` |" in markdown
 
 
+def test_run_agent_evaluation_offline_smoke_writes_report(
+    tmp_path: Path,
+    test_settings: Settings,
+) -> None:
+    output_file = tmp_path / "phase3_agentic.json"
+    report = run_agent_evaluation(
+        docs_dir=DEFAULT_DOCS_DIR,
+        dataset_path=DEFAULT_DATASET_PATH,
+        output_path=output_file,
+        top_k=5,
+        max_retries=2,
+        offline_smoke=True,
+        settings=test_settings,
+    )
+
+    assert output_file.exists()
+    persisted = json.loads(output_file.read_text(encoding="utf-8"))
+    assert persisted["mode"] == "offline_smoke"
+    assert persisted["summary"]["total_questions"] == 20
+    assert report.summary.route_accuracy >= 0.85
+    assert report.summary.abstention_accuracy == 1.0
+    assert report.summary.conflict_detection_rate >= 0.8
+    assert report.summary.p95_latency_ms >= report.summary.p50_latency_ms
+
+
 def test_runner_cli_module_has_no_runpy_runtime_warning() -> None:
     proc = subprocess.run(
         [
@@ -151,3 +177,5 @@ def test_runner_cli_module_has_no_runpy_runtime_warning() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert "--compare-modes" in proc.stdout
+    assert "--eval-agent" in proc.stdout
+    assert "--offline-smoke" in proc.stdout
