@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     debug: bool = False
 
     gemini_api_key: SecretStr | None = Field(default=None)
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
 
     qdrant_path: str = "./storage/qdrant"

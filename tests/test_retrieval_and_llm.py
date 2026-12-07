@@ -1,8 +1,12 @@
 """Offline unit tests for embedder laziness, Qdrant vector store, Gemini client, and QA service."""
 
+from types import SimpleNamespace
+
 import pytest
 
+from knowflow.core.config import Settings
 from knowflow.ingestion.chunker import Chunk
+from knowflow.llm import gemini_client as gemini_client_module
 from knowflow.llm.gemini_client import GeminiClient, LLMConfigurationError
 from knowflow.llm.qa_service import (
     INSUFFICIENT_EVIDENCE_MESSAGE,
@@ -66,11 +70,70 @@ def test_qdrant_memory_upsert_search_list_and_delete(
 
 
 def test_gemini_client_raises_clear_error_only_when_invoked_without_api_key() -> None:
-    client = GeminiClient(api_key=None, model="gemini-2.5-flash")
+    assert Settings(_env_file=None).gemini_model == "gemini-3.5-flash-lite"
+
+    client = GeminiClient(api_key=None)
+    assert client.model == "gemini-3.5-flash-lite"
     assert client._client is None
 
     with pytest.raises(LLMConfigurationError, match="GEMINI_API_KEY"):
         client.generate(system_prompt="Be concise.", user_prompt="Hello")
+
+
+def test_gemini_client_retries_transient_429_and_503_then_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class TransientAPIError(Exception):
+        def __init__(self, code: int, message: str) -> None:
+            super().__init__(message)
+            self.code = code
+
+    attempts: list[int] = []
+    sleep_calls: list[float] = []
+
+    def fake_generate_content(**_kwargs: object) -> SimpleNamespace:
+        call_num = len(attempts)
+        attempts.append(call_num)
+        if call_num == 0:
+            raise TransientAPIError(429, "429 RESOURCE_EXHAUSTED: quota exceeded")
+        if call_num == 1:
+            raise TransientAPIError(503, "503 Service Unavailable")
+        return SimpleNamespace(text="Grounded answer after retry.")
+
+    monkeypatch.setattr(gemini_client_module.time, "sleep", sleep_calls.append)
+
+    client = GeminiClient(api_key="test-key", model="gemini-3.5-flash-lite", max_retries=3)
+    client._client = SimpleNamespace(
+        models=SimpleNamespace(generate_content=fake_generate_content)
+    )
+
+    result = client.generate(system_prompt="Answer concisely.", user_prompt="Hello")
+
+    assert result == "Grounded answer after retry."
+    assert len(attempts) == 3
+    assert sleep_calls == [5.0, 15.0]
+
+
+def test_gemini_client_respects_explicit_retry_delay_and_stops_at_max_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class RateLimitError(Exception):
+        code = 429
+
+    sleep_calls: list[float] = []
+
+    def always_429(**_kwargs: object) -> SimpleNamespace:
+        raise RateLimitError("429 RESOURCE_EXHAUSTED; retryDelay: '7s'")
+
+    monkeypatch.setattr(gemini_client_module.time, "sleep", sleep_calls.append)
+
+    client = GeminiClient(api_key="test-key", max_retries=3)
+    client._client = SimpleNamespace(models=SimpleNamespace(generate_content=always_429))
+
+    with pytest.raises(RateLimitError):
+        client.generate(system_prompt="Test", user_prompt="Test")
+
+    assert sleep_calls == [7.0, 7.0, 7.0]
 
 
 def test_extract_citations_only_returns_verified_retrieved_sources() -> None:

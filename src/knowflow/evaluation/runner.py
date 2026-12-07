@@ -713,6 +713,7 @@ def run_agent_evaluation(
     output_path: Path | None = DEFAULT_AGENT_REPORT_PATH,
     top_k: int = 5,
     max_retries: int = 2,
+    delay_seconds: float = 0.0,
     offline_smoke: bool = False,
     settings: Settings | None = None,
     embedder: Embedder | None = None,
@@ -769,7 +770,7 @@ def run_agent_evaluation(
     eval_filter = RetrievalFilter(workspace_id="default", role="Admin", include_archived=True)
 
     results: list[AgentQuestionEvalResult] = []
-    for item in questions:
+    for idx, item in enumerate(questions):
         expected_route = _CATEGORY_TO_EXPECTED_ROUTE.get(item.category, "direct_lookup")
         expected_abstain = item.category == "unanswerable"
         response = orchestrator.run(
@@ -804,6 +805,8 @@ def run_agent_evaluation(
                 latency_ms=response.trace.latency_ms,
             )
         )
+        if delay_seconds > 0.0 and idx < len(questions) - 1:
+            time.sleep(delay_seconds)
 
     answerable = [r for r in results if not r.expected_abstain]
     unanswerable = [r for r in results if r.expected_abstain]
@@ -884,6 +887,7 @@ def run_benchmark_all(
     output_path: Path | None = DEFAULT_BENCHMARK_REPORT_PATH,
     top_k: int = 5,
     max_retries: int = 2,
+    delay_seconds: float = 0.0,
     offline_smoke: bool = False,
     settings: Settings | None = None,
     embedder: Embedder | None = None,
@@ -968,6 +972,7 @@ def run_benchmark_all(
         output_path=None,
         top_k=top_k,
         max_retries=max_retries,
+        delay_seconds=delay_seconds,
         offline_smoke=offline_smoke,
         settings=active_settings,
         embedder=active_embedder,
@@ -1087,6 +1092,15 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Use deterministic offline mocks with --eval-agent or --benchmark-all.",
     )
+    parser.add_argument(
+        "--delay-seconds",
+        type=float,
+        default=None,
+        help=(
+            "Optional sleep interval between agentic queries "
+            "(defaults to 4.0s for live Gemini --eval-agent/--benchmark-all, 0.0s offline)."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -1100,12 +1114,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.benchmark_all:
         output_path = args.output or DEFAULT_BENCHMARK_REPORT_PATH
+        delay = (
+            args.delay_seconds
+            if args.delay_seconds is not None
+            else (0.0 if args.offline_smoke else 4.0)
+        )
         benchmark = run_benchmark_all(
             docs_dir=args.docs_dir,
             dataset_path=args.dataset,
             output_path=output_path,
             top_k=args.top_k,
             max_retries=args.max_retries,
+            delay_seconds=delay,
             offline_smoke=args.offline_smoke,
             settings=settings,
         )
@@ -1119,12 +1139,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.eval_agent:
         output_path = args.output or DEFAULT_AGENT_REPORT_PATH
+        delay = (
+            args.delay_seconds
+            if args.delay_seconds is not None
+            else (0.0 if args.offline_smoke else 4.0)
+        )
         agent_report = run_agent_evaluation(
             docs_dir=args.docs_dir,
             dataset_path=args.dataset,
             output_path=output_path,
             top_k=args.top_k,
             max_retries=args.max_retries,
+            delay_seconds=delay,
             offline_smoke=args.offline_smoke,
             settings=settings,
         )
