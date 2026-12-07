@@ -150,11 +150,18 @@ def test_cors_middleware_allows_configured_origins_and_blocks_unknown(
         assert "access-control-allow-origin" not in blocked.headers
 
 
-def test_docker_compose_yaml_defines_postgres_qdrant_and_backend() -> None:
+def test_docker_compose_yaml_defines_full_stack_services() -> None:
     compose = yaml.safe_load(Path("docker-compose.yml").read_text(encoding="utf-8"))
     services = compose["services"]
-    assert set(services.keys()) == {"postgres", "qdrant", "backend"}
+    assert set(services.keys()) == {"postgres", "qdrant", "backend", "frontend"}
     assert "healthcheck" in services["postgres"]
     assert services["backend"]["environment"]["QDRANT_URL"] == "http://qdrant:6333"
     assert "postgresql+psycopg://" in services["backend"]["environment"]["DATABASE_URL"]
+    assert "3000:80" in services["frontend"]["ports"]
+    assert (
+        services["frontend"]["build"]["args"]["VITE_API_BASE_URL"]
+        == "${VITE_API_BASE_URL:-http://localhost:8000}"
+    )
     assert set(compose["volumes"].keys()) == {"postgres_data", "qdrant_data"}
+    assert Path("frontend/Dockerfile").is_file()
+    assert Path("frontend/package.json").is_file()

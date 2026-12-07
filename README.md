@@ -67,8 +67,8 @@ Evaluated on the 20-question enterprise policy golden dataset (`evals/golden_dat
 - **Parsing & Embeddings**: PyMuPDF (`pymupdf`), `python-docx`, `sentence-transformers` (`BAAI/bge-small-en-v1.5`)
 - **Retrieval & Reranking**: Qdrant (`qdrant-client`), `rank-bm25`, Reciprocal Rank Fusion, `CrossEncoder` (`cross-encoder/ms-marco-MiniLM-L-6-v2`)
 - **Agentic Orchestration & LLM**: LangGraph (`StateGraph`), Google GenAI SDK (`google-genai`)
-- **Persistence & UI**: SQLAlchemy + SQLite (`documents`, `audit_logs`), Streamlit
-- **Quality**: Ruff, pytest (100% offline mocked CI), GitHub Actions
+- **Persistence & UI**: SQLAlchemy + SQLite / PostgreSQL (`psycopg`), React + TypeScript + Tailwind CSS (`frontend/`), Streamlit (`src/knowflow/ui/`)
+- **Packaging & Quality**: Docker Compose (`postgres`, `qdrant`, `backend`, `frontend`), Ruff, pytest (100% offline mocked CI), GitHub Actions
 
 ```text
 knowflow-ai/
@@ -78,7 +78,10 @@ knowflow-ai/
 │   ├── sample_docs/                # 4 synthetic enterprise policy documents
 │   ├── golden_dataset.json         # 20 multi-category evaluation questions
 │   └── reports/                    # Saved phase benchmark JSON reports
+├── frontend/                       # React + TypeScript + Tailwind enterprise dashboard (Vite)
 ├── notebooks/demo.ipynb            # Thin Google Colab walkthrough
+├── Dockerfile                      # FastAPI backend container image
+├── docker-compose.yml              # Full-stack Postgres + Qdrant + Backend + React UI
 ├── src/knowflow/
 │   ├── core/                       # Config (pydantic-settings) & secret-redacting JSON logs
 │   ├── database/                   # SQLite document registry & query audit logs
@@ -115,11 +118,28 @@ uvicorn knowflow.api.main:app --reload
 ```
 API docs are available at `http://127.0.0.1:8000/docs`.
 
-### 3. Launch the Streamlit Dashboard (second terminal)
+### 3. Launch the React + TypeScript Frontend (or Streamlit)
+
+**Option A — React Enterprise Console (`frontend/`, Node 20+):**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` (configured via `VITE_API_BASE_URL`, default `http://127.0.0.1:8000`).
+
+**Option B — Streamlit Dashboard:**
 ```bash
 streamlit run src/knowflow/ui/app.py
 ```
-Click **Load Sample Enterprise Corpus** in the sidebar to index all 4 policies, switch roles (`Admin`, `HR`, `Finance`, `Engineering`, `All`), test conflict detection and structured outputs (`comparison_matrix`, `version_changelog`, `compliance_checklist`), and inspect live **Audit Logs**.
+
+**Option C — Full Stack with Docker Compose (PostgreSQL + Qdrant + FastAPI + React/Nginx):**
+```bash
+docker compose up --build
+```
+- React Dashboard: `http://localhost:3000`
+- FastAPI Docs: `http://localhost:8000/docs`
+- Qdrant Dashboard: `http://localhost:6333/dashboard`
 
 ### 4. Run Benchmarks & Offline Tests
 ```bash
