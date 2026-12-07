@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { MessageSquare, ScrollText, Shield } from "lucide-react";
+import { FolderOpen, MessageSquare, ScrollText, Shield } from "lucide-react";
 import { apiClient, ApiError } from "./api/client";
 import type { DocumentMetadata, HealthResponse, UserRole } from "./api/types";
 import { AuditLogsView } from "./components/AuditLogsView";
 import { ChatWorkspace } from "./components/ChatWorkspace";
+import { DocumentsView } from "./components/DocumentsView";
 import { Sidebar } from "./components/Sidebar";
 
-type ActiveTab = "chat" | "audit";
+type ActiveTab = "chat" | "documents" | "audit";
 
 export function App() {
   const [role, setRole] = useState<UserRole>("Admin");
@@ -58,6 +59,7 @@ export function App() {
         onRoleChange={setRole}
         onWorkspaceChange={setWorkspaceId}
         onRefreshAll={() => void refreshBackendState()}
+        onOpenDocumentsTab={() => setActiveTab("documents")}
       />
 
       <main className="flex flex-1 flex-col overflow-hidden">
@@ -75,6 +77,28 @@ export function App() {
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span>Intelligence Chat</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("documents")}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                activeTab === "documents"
+                  ? "bg-indigo-600 text-white shadow"
+                  : "text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+              }`}
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              <span>Documents</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                  activeTab === "documents"
+                    ? "bg-indigo-500/50 text-white"
+                    : "bg-slate-800 text-slate-300"
+                }`}
+              >
+                {documents.length}
+              </span>
             </button>
 
             <button
@@ -113,6 +137,14 @@ export function App() {
                 onQueryCompleted={() =>
                   setAuditRefreshCount((prev) => prev + 1)
                 }
+              />
+            ) : activeTab === "documents" ? (
+              <DocumentsView
+                role={role}
+                workspaceId={workspaceId}
+                documents={documents}
+                loadingDocs={loadingDocs}
+                onRefreshAll={() => void refreshBackendState()}
               />
             ) : (
               <AuditLogsView

@@ -288,8 +288,53 @@ export function ChatWorkspace({
         </div>
       )}
 
+      {/* Loading Spinner & Progress Skeleton */}
+      {loading && (
+        <div className="space-y-4 rounded-xl border border-indigo-500/30 bg-slate-900/70 p-5">
+          <div className="flex items-center gap-3">
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-indigo-400" />
+            <div>
+              <p className="text-sm font-semibold text-white">
+                {engineMode === "agentic"
+                  ? "Routing query → Retrieving evidence → Verifying conflicts..."
+                  : "Embedding query → Retrieving RBAC-filtered chunks → Synthesizing answer..."}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Enforcing role <span className="font-mono text-indigo-300">{role}</span>{" "}
+                pre-filters in workspace{" "}
+                <span className="font-mono text-slate-300">{workspaceId || "default"}</span>
+              </p>
+            </div>
+          </div>
+
+          {engineMode === "agentic" && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-200">
+                1. Route &amp; Decompose Query
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
+                2. Hybrid + Rerank Retrieval
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
+                3. Grounding &amp; Conflict Verification
+              </div>
+            </div>
+          )}
+
+          <div className="animate-pulse space-y-2.5 pt-1">
+            <div className="h-3.5 w-3/4 rounded bg-slate-800" />
+            <div className="h-3.5 w-full rounded bg-slate-800" />
+            <div className="h-3.5 w-5/6 rounded bg-slate-800" />
+            <div className="mt-3 flex gap-2 pt-2">
+              <div className="h-6 w-36 rounded-md bg-slate-800/80" />
+              <div className="h-6 w-32 rounded-md bg-slate-800/80" />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Results */}
-      {result && <ResponsePanel result={result} />}
+      {!loading && result && <ResponsePanel result={result} />}
     </div>
   );
 }

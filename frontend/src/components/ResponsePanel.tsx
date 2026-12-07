@@ -1,4 +1,13 @@
-import { useState } from "react";
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  cloneElement,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import {
   AlertTriangle,
   BookOpen,
@@ -23,6 +32,100 @@ export type QueryResultEnvelope =
 interface ResponsePanelProps {
   result: QueryResultEnvelope;
 }
+
+const INLINE_CITATION_SPLIT_RE = /(\[[^\]\[,]+?,\s*(?:p\.?|page)\s*\d+\])/gi;
+const INLINE_CITATION_EXACT_RE = /^\[[^\]\[,]+?,\s*(?:p\.?|page)\s*\d+\]$/i;
+
+function renderWithCitationBadges(node: ReactNode): ReactNode {
+  return Children.map(node, (child, childIdx) => {
+    if (typeof child === "string") {
+      const parts = child.split(INLINE_CITATION_SPLIT_RE);
+      if (parts.length === 1) {
+        return child;
+      }
+      return (
+        <Fragment key={childIdx}>
+          {parts.map((part, idx) =>
+            INLINE_CITATION_EXACT_RE.test(part) ? (
+              <span
+                key={idx}
+                className="mx-0.5 inline-flex items-center rounded border border-indigo-500/40 bg-indigo-500/15 px-1.5 py-0.5 align-baseline font-mono text-[11px] font-medium text-indigo-200"
+              >
+                {part}
+              </span>
+            ) : (
+              part
+            )
+          )}
+        </Fragment>
+      );
+    }
+
+    if (isValidElement<{ children?: ReactNode }>(child) && child.props.children) {
+      return cloneElement(child as ReactElement<{ children?: ReactNode }>, {
+        children: renderWithCitationBadges(child.props.children),
+      });
+    }
+
+    return child;
+  });
+}
+
+const MARKDOWN_COMPONENTS: Components = {
+  p: ({ children }) => (
+    <p className="mb-3 text-sm leading-relaxed text-slate-200 last:mb-0">
+      {renderWithCitationBadges(children)}
+    </p>
+  ),
+  ul: ({ children }) => (
+    <ul className="mb-3 list-disc space-y-1.5 pl-5 text-sm text-slate-200 last:mb-0">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="mb-3 list-decimal space-y-1.5 pl-5 text-sm text-slate-200 last:mb-0">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="leading-relaxed">{renderWithCitationBadges(children)}</li>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-white">
+      {renderWithCitationBadges(children)}
+    </strong>
+  ),
+  em: ({ children }) => (
+    <em className="italic text-slate-100">
+      {renderWithCitationBadges(children)}
+    </em>
+  ),
+  h1: ({ children }) => (
+    <h4 className="mb-2 mt-4 text-base font-semibold text-white first:mt-0">
+      {renderWithCitationBadges(children)}
+    </h4>
+  ),
+  h2: ({ children }) => (
+    <h4 className="mb-2 mt-3 text-sm font-semibold text-white first:mt-0">
+      {renderWithCitationBadges(children)}
+    </h4>
+  ),
+  h3: ({ children }) => (
+    <h5 className="mb-1.5 mt-3 text-xs font-semibold uppercase tracking-wide text-slate-300 first:mt-0">
+      {renderWithCitationBadges(children)}
+    </h5>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="mb-3 border-l-2 border-indigo-500/60 pl-3 text-sm text-slate-300">
+      {renderWithCitationBadges(children)}
+    </blockquote>
+  ),
+  code: ({ children }) => (
+    <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-indigo-200">
+      {children}
+    </code>
+  ),
+};
 
 function StructuredOutputCard({ payload }: { payload: StructuredPayload }) {
   if (payload.format === "comparison_matrix") {
@@ -192,39 +295,39 @@ function StructuredOutputCard({ payload }: { payload: StructuredPayload }) {
 export function ResponsePanel({ result }: ResponsePanelProps) {
   const [traceOpen, setTraceOpen] = useState(false);
 
-  const isAgentic = result.mode === "agentic";
-  const abstained = isAgentic ? result.data.abstained : false;
-  const authoritativeSource = isAgentic
-    ? result.data.authoritative_source
-    : null;
-  const conflicts = isAgentic ? result.data.conflicts : [];
-  const structuredPayload = isAgentic ? result.data.structured_payload : null;
+  const abstained = result.mode === "agentic" ? result.data.abstained : false;
+  const authoritativeSource =
+    result.mode === "agentic" ? result.data.authoritative_source : null;
+  const conflicts = result.mode === "agentic" ? result.data.conflicts : [];
+  const structuredPayload =
+    result.mode === "agentic" ? result.data.structured_payload : null;
   const citations = result.data.citations;
   const retrievedChunks = result.data.retrieved_chunks;
 
-  const trace = isAgentic
-    ? {
-        route: result.data.trace.route,
-        retryCount: result.data.trace.retry_count,
-        retrievalMode: result.data.trace.retrieval_mode,
-        chunkCount: result.data.trace.retrieved_chunk_count,
-        verified: result.data.trace.verification_passed ? "Passed" : "Failed",
-        latencyMs: result.data.trace.latency_ms,
-        subQueries: result.data.trace.sub_queries,
-      }
-    : {
-        route: `baseline:${result.data.retrieval_mode}`,
-        retryCount: 0,
-        retrievalMode: result.data.retrieval_mode,
-        chunkCount: result.data.retrieved_chunks.length,
-        verified: "N/A (Baseline)",
-        latencyMs: result.data.latency_ms,
-        subQueries: [] as string[],
-      };
+  const trace =
+    result.mode === "agentic"
+      ? {
+          route: result.data.trace.route,
+          retryCount: result.data.trace.retry_count,
+          retrievalMode: result.data.trace.retrieval_mode,
+          chunkCount: result.data.trace.retrieved_chunk_count,
+          verified: result.data.trace.verification_passed ? "Passed" : "Failed",
+          latencyMs: result.data.trace.latency_ms,
+          subQueries: result.data.trace.sub_queries,
+        }
+      : {
+          route: `baseline:${result.data.retrieval_mode}`,
+          retryCount: 0,
+          retrievalMode: result.data.retrieval_mode,
+          chunkCount: result.data.retrieved_chunks.length,
+          verified: "N/A (Baseline)",
+          latencyMs: result.data.latency_ms,
+          subQueries: [] as string[],
+        };
 
   return (
     <div className="space-y-4">
-      {/* Abstention Banner or Grounded Answer */}
+      {/* Abstention Banner or Grounded Markdown Answer */}
       {abstained ? (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
           <div className="flex items-start gap-3">
@@ -250,9 +353,11 @@ export function ResponsePanel({ result }: ResponsePanelProps) {
               </span>
             )}
           </div>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
-            {result.data.answer}
-          </p>
+          <div className="prose-invert max-w-none">
+            <ReactMarkdown components={MARKDOWN_COMPONENTS}>
+              {result.data.answer}
+            </ReactMarkdown>
+          </div>
         </div>
       )}
 
