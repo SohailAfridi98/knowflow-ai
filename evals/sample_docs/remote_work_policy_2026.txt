@@ -1,0 +1,16 @@
+# Northstar Systems Remote Work and Hybrid Policy (2026 Update)
+Effective Date: February 1, 2026
+Document Version: 2026.1
+Supersedes: Section 3 (Remote Work Guidelines) of employee_handbook_2024.txt
+
+## 1. Hybrid Schedule and Anchor Days
+Beginning February 1, 2026, Northstar Systems adopts a flexible hybrid work model allowing eligible employees to work remotely up to 3 days per week (expanded from 2 remote days per week in 2024). Mandatory in-office anchor days are reduced to Tuesday and Wednesday only; Thursday is no longer a mandatory in-office day. Fully remote arrangements may be approved for Senior (L4+) individual contributors and designated distributed roles with VP approval.
+
+## 2. Home Office Equipment and Connectivity Stipend
+New full-time employees receive a one-time $750 ergonomic home office stipend (up from $250 in 2024) covering chairs, standing desks, external monitors, and lighting. In addition, hybrid and remote employees receive a $75 monthly internet and connectivity allowance reimbursed via Expensify upon submitting their monthly broadband invoice.
+
+## 3. Temporary International Work-From-Anywhere (WFA)
+Reversing the 2024 blanket ban on international remote work, full-time employees in good standing may work remotely from approved tax-compliant countries for up to 20 business days per calendar year. WFA requests must be submitted at least 15 business days prior to departure and require joint approval from the employee's VP and Legal Compliance. Employees must maintain at least 4 hours of core overlap with their home team's time zone.
+
+## 4. Remote Security and Workspace Standards
+Remote employees must connect exclusively through the company-managed WireGuard VPN when using any non-home or public Wi-Fi network. Full-disk encryption must remain enabled on all company laptops, privacy screen filters are mandatory during air or rail travel, and confidential customer meetings must be conducted from a private workspace.

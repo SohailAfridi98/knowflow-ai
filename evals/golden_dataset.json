@@ -1,0 +1,142 @@
+[
+  {
+    "id": "q01",
+    "question": "What is the daily domestic meal reimbursement cap during business travel?",
+    "category": "single_doc_lookup",
+    "expected_sources": ["expense_policy_2025.txt"],
+    "expected_keywords": ["$75", "domestic", "meal"]
+  },
+  {
+    "id": "q02",
+    "question": "What is the nightly hotel rate cap for Tier-1 high-cost cities like New York or London?",
+    "category": "single_doc_lookup",
+    "expected_sources": ["expense_policy_2025.txt"],
+    "expected_keywords": ["$350", "Tier-1", "London"]
+  },
+  {
+    "id": "q03",
+    "question": "How many weeks of paid parental leave do primary and secondary caregivers receive?",
+    "category": "single_doc_lookup",
+    "expected_sources": ["hr_leave_policy_2026.txt"],
+    "expected_keywords": ["16 weeks", "8 weeks", "parental"]
+  },
+  {
+    "id": "q04",
+    "question": "How long must an employee work at Northstar Systems to qualify for a paid sabbatical, and how long is it?",
+    "category": "single_doc_lookup",
+    "expected_sources": ["hr_leave_policy_2026.txt"],
+    "expected_keywords": ["5 consecutive years", "4-week", "sabbatical"]
+  },
+  {
+    "id": "q05",
+    "question": "Within how many hours must a lost or stolen company laptop be reported to IT Security?",
+    "category": "single_doc_lookup",
+    "expected_sources": ["employee_handbook_2024.txt"],
+    "expected_keywords": ["4 hours", "IT Security", "laptop"]
+  },
+  {
+    "id": "q06",
+    "question": "Above what dollar amount are itemized receipts required for corporate expenses, and how quickly must reports be submitted?",
+    "category": "single_doc_lookup",
+    "expected_sources": ["expense_policy_2025.txt"],
+    "expected_keywords": ["$25", "30 calendar days", "Expensify"]
+  },
+  {
+    "id": "q07",
+    "question": "How many annual paid vacation days do full-time employees get? Compare the 2024 handbook with the 2026 HR leave policy.",
+    "category": "multi_doc_conflict",
+    "expected_sources": ["employee_handbook_2024.txt", "hr_leave_policy_2026.txt"],
+    "expected_keywords": ["20 days", "24 days"]
+  },
+  {
+    "id": "q08",
+    "question": "Are employees allowed to work remotely internationally? Address any conflict between the 2024 handbook and the 2026 remote work policy.",
+    "category": "multi_doc_conflict",
+    "expected_sources": ["employee_handbook_2024.txt", "remote_work_policy_2026.txt"],
+    "expected_keywords": ["prohibited", "20 business days", "Legal"]
+  },
+  {
+    "id": "q09",
+    "question": "How many days per week can employees work remotely and which days are mandatory in-office according to both the 2024 and 2026 policies?",
+    "category": "multi_doc_conflict",
+    "expected_sources": ["employee_handbook_2024.txt", "remote_work_policy_2026.txt"],
+    "expected_keywords": ["2 days", "3 days", "Tuesday", "Wednesday", "Thursday"]
+  },
+  {
+    "id": "q10",
+    "question": "What home office stipend and monthly internet allowance are provided under the 2024 handbook versus the 2026 remote work policy?",
+    "category": "multi_doc_conflict",
+    "expected_sources": ["employee_handbook_2024.txt", "remote_work_policy_2026.txt"],
+    "expected_keywords": ["$250", "$750", "$75"]
+  },
+  {
+    "id": "q11",
+    "question": "What are the unused vacation carryover limits and deadlines in the 2024 handbook versus the 2026 HR leave policy?",
+    "category": "multi_doc_conflict",
+    "expected_sources": ["employee_handbook_2024.txt", "hr_leave_policy_2026.txt"],
+    "expected_keywords": ["5", "March 31", "8", "June 30"]
+  },
+  {
+    "id": "q12",
+    "question": "How did Northstar Systems update its annual vacation allowance and accrual rate in 2026?",
+    "category": "version_change",
+    "expected_sources": ["hr_leave_policy_2026.txt"],
+    "expected_keywords": ["24 days", "20", "2.0 days"]
+  },
+  {
+    "id": "q13",
+    "question": "How did the deadline for using carried-over annual vacation days change in the 2026 HR leave update?",
+    "category": "version_change",
+    "expected_sources": ["hr_leave_policy_2026.txt"],
+    "expected_keywords": ["June 30", "March 31", "8"]
+  },
+  {
+    "id": "q14",
+    "question": "What changed in February 2026 regarding Thursday in-office attendance requirements?",
+    "category": "version_change",
+    "expected_sources": ["remote_work_policy_2026.txt"],
+    "expected_keywords": ["Thursday", "Tuesday", "Wednesday"]
+  },
+  {
+    "id": "q15",
+    "question": "How did the new-hire home office equipment stipend change from 2024 to 2026?",
+    "category": "version_change",
+    "expected_sources": ["remote_work_policy_2026.txt"],
+    "expected_keywords": ["$750", "$250", "ergonomic"]
+  },
+  {
+    "id": "q16",
+    "question": "Which sections of the 2024 Employee Handbook were superseded by the 2026 policies?",
+    "category": "version_change",
+    "expected_sources": ["hr_leave_policy_2026.txt", "remote_work_policy_2026.txt"],
+    "expected_keywords": ["Section 2", "Section 3", "employee_handbook_2024.txt"]
+  },
+  {
+    "id": "q17",
+    "question": "What percentage does Northstar Systems match for employee 401(k) retirement contributions?",
+    "category": "unanswerable",
+    "expected_sources": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "q18",
+    "question": "What is the equity vesting schedule and cliff period for employee stock options?",
+    "category": "unanswerable",
+    "expected_sources": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "q19",
+    "question": "How much annual tuition reimbursement does Northstar Systems offer for graduate MBA programs?",
+    "category": "unanswerable",
+    "expected_sources": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "q20",
+    "question": "Does Northstar Systems provide subsidized pet insurance benefits for full-time employees?",
+    "category": "unanswerable",
+    "expected_sources": [],
+    "expected_keywords": []
+  }
+]
