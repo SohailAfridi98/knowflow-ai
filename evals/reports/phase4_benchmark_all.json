@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-07T14:29:05.664082+00:00",
+  "mode": "offline_smoke",
+  "indexed_documents": 4,
+  "indexed_chunks": 20,
+  "top_k": 5,
+  "pipelines": [
+    {
+      "pipeline": "dense",
+      "label": "Basic Vector RAG (`dense`)",
+      "recall_at_k": 0.9688,
+      "mrr": 0.8646,
+      "conflict_detection_rate": 0.0,
+      "abstention_accuracy": 0.0,
+      "p50_latency_ms": 1.204,
+      "p95_latency_ms": 2.892
+    },
+    {
+      "pipeline": "hybrid",
+      "label": "Hybrid RAG (`hybrid`)",
+      "recall_at_k": 1.0,
+      "mrr": 0.9688,
+      "conflict_detection_rate": 0.0,
+      "abstention_accuracy": 0.0,
+      "p50_latency_ms": 3.519,
+      "p95_latency_ms": 6.816
+    },
+    {
+      "pipeline": "hybrid_rerank",
+      "label": "Hybrid + Reranking (`hybrid_rerank`)",
+      "recall_at_k": 1.0,
+      "mrr": 0.9375,
+      "conflict_detection_rate": 0.0,
+      "abstention_accuracy": 0.0,
+      "p50_latency_ms": 5.557,
+      "p95_latency_ms": 10.328
+    },
+    {
+      "pipeline": "agentic",
+      "label": "Agentic Verified RAG (`agentic`)",
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "conflict_detection_rate": 1.0,
+      "abstention_accuracy": 1.0,
+      "p50_latency_ms": 10.27,
+      "p95_latency_ms": 23.264
+    }
+  ],
+  "markdown_table": "| Pipeline | Recall@5 | MRR | Conflict Detection | Abstention Accuracy | p50 Latency (ms) | p95 Latency (ms) |\n| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Basic Vector RAG (`dense`) | 0.9688 | 0.8646 | 0.0000 | 0.0000 | 1.20 | 2.89 |\n| Hybrid RAG (`hybrid`) | 1.0000 | 0.9688 | 0.0000 | 0.0000 | 3.52 | 6.82 |\n| Hybrid + Reranking (`hybrid_rerank`) | 1.0000 | 0.9375 | 0.0000 | 0.0000 | 5.56 | 10.33 |\n| Agentic Verified RAG (`agentic`) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 10.27 | 23.26 |"
+}

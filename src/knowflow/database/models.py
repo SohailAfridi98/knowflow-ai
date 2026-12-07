@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import JSON, DateTime, Integer, String
+from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 DocumentStatus = Literal["active", "archived"]
@@ -52,6 +52,55 @@ class DocumentRecord(Base):
         nullable=False,
         default=lambda: datetime.now(tz=UTC),
     )
+
+
+class AuditLogRecord(Base):
+    """Append-only SQLite audit log recording every query execution."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(tz=UTC),
+        index=True,
+    )
+    user_role: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="All",
+        index=True,
+    )
+    workspace_id: Mapped[str] = mapped_column(
+        String(128),
+        nullable=False,
+        default="default",
+        index=True,
+    )
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    route_taken: Mapped[str] = mapped_column(String(64), nullable=False)
+    retrieved_doc_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    abstained: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    conflict_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    latency_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+
+
+class AuditLogEntry(BaseModel):
+    """Typed audit log record returned by the repository and API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    timestamp: datetime
+    user_role: str
+    workspace_id: str
+    question: str
+    route_taken: str
+    retrieved_doc_ids: list[str] = Field(default_factory=list)
+    abstained: bool = False
+    conflict_count: int = Field(default=0, ge=0)
+    latency_ms: float = Field(default=0.0, ge=0.0)
 
 
 class DocumentMetadata(BaseModel):

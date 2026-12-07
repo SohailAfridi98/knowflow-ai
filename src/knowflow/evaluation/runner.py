@@ -49,6 +49,7 @@ DEFAULT_DATASET_PATH = Path("evals/golden_dataset.json")
 DEFAULT_REPORT_PATH = Path("evals/reports/phase1_baseline.json")
 DEFAULT_ABLATION_REPORT_PATH = Path("evals/reports/phase2_ablation.json")
 DEFAULT_AGENT_REPORT_PATH = Path("evals/reports/phase3_agentic.json")
+DEFAULT_BENCHMARK_REPORT_PATH = Path("evals/reports/phase4_benchmark_all.json")
 ABLATION_MODES: tuple[RetrievalMode, ...] = ("dense", "bm25", "hybrid", "hybrid_rerank")
 
 _CATEGORY_TO_EXPECTED_ROUTE: dict[str, QueryRoute] = {
@@ -164,6 +165,9 @@ class AgentQuestionEvalResult(BaseModel):
     authoritative_source: str | None = None
     retry_count: int
     verification_passed: bool
+    retrieved_sources: list[str] = Field(default_factory=list)
+    recall_at_k: float | None = None
+    reciprocal_rank: float | None = None
     latency_ms: float
 
 
@@ -175,6 +179,8 @@ class AgentEvalSummary(BaseModel):
     abstention_accuracy: float
     false_abstention_rate: float
     conflict_detection_rate: float
+    recall_at_k: float = 0.0
+    mrr: float = 0.0
     p50_latency_ms: float
     p95_latency_ms: float
 
@@ -188,6 +194,31 @@ class AgentEvalReport(BaseModel):
     indexed_chunks: int
     summary: AgentEvalSummary
     results: list[AgentQuestionEvalResult]
+
+
+class BenchmarkRow(BaseModel):
+    """Single row in the Phase 4 4-way pipeline benchmark comparison."""
+
+    pipeline: str
+    label: str
+    recall_at_k: float
+    mrr: float
+    conflict_detection_rate: float
+    abstention_accuracy: float
+    p50_latency_ms: float
+    p95_latency_ms: float
+
+
+class BenchmarkAllReport(BaseModel):
+    """Full serialized Phase 4 4-way benchmark report."""
+
+    generated_at: str
+    mode: str
+    indexed_documents: int
+    indexed_chunks: int
+    top_k: int
+    pipelines: list[BenchmarkRow]
+    markdown_table: str
 
 
 class _OfflineSmokeEmbedder:
@@ -750,6 +781,9 @@ def run_agent_evaluation(
         route_correct = (
             response.abstained if expected_abstain else (response.route == expected_route)
         )
+        retrieved_sources = [chunk.filename for chunk in response.retrieved_chunks]
+        recall = compute_recall_at_k(retrieved_sources, item.expected_sources, k=top_k)
+        rr = compute_reciprocal_rank(retrieved_sources, item.expected_sources)
         results.append(
             AgentQuestionEvalResult(
                 id=item.id,
@@ -764,6 +798,9 @@ def run_agent_evaluation(
                 authoritative_source=response.authoritative_source,
                 retry_count=response.trace.retry_count,
                 verification_passed=response.trace.verification_passed,
+                retrieved_sources=retrieved_sources,
+                recall_at_k=round(recall, 4) if recall is not None else None,
+                reciprocal_rank=round(rr, 4) if rr is not None else None,
                 latency_ms=response.trace.latency_ms,
             )
         )
@@ -792,6 +829,8 @@ def run_agent_evaluation(
     conflict_detection_rate = (
         round(conflict_hits / len(conflict_questions), 4) if conflict_questions else 0.0
     )
+    agent_recall = _mean_or_none([r.recall_at_k for r in answerable]) or 0.0
+    agent_mrr = _mean_or_none([r.reciprocal_rank for r in answerable]) or 0.0
 
     report = AgentEvalReport(
         generated_at=datetime.now(tz=UTC).isoformat(),
@@ -804,6 +843,8 @@ def run_agent_evaluation(
             abstention_accuracy=abstention_accuracy,
             false_abstention_rate=false_abstention_rate,
             conflict_detection_rate=conflict_detection_rate,
+            recall_at_k=agent_recall,
+            mrr=agent_mrr,
             p50_latency_ms=compute_percentile(latencies, 50),
             p95_latency_ms=compute_percentile(latencies, 95),
         ),
@@ -816,6 +857,155 @@ def run_agent_evaluation(
         logger.info("Wrote Phase 3 agentic report", extra={"output_path": str(output_path)})
 
     return report
+
+
+def format_benchmark_markdown(rows: Sequence[BenchmarkRow], *, top_k: int = 5) -> str:
+    """Format the 4-way pipeline benchmark as a clean Markdown comparison table."""
+    lines = [
+        (
+            f"| Pipeline | Recall@{top_k} | MRR | Conflict Detection | "
+            "Abstention Accuracy | p50 Latency (ms) | p95 Latency (ms) |"
+        ),
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in rows:
+        lines.append(
+            f"| {row.label} | {row.recall_at_k:.4f} | {row.mrr:.4f} | "
+            f"{row.conflict_detection_rate:.4f} | {row.abstention_accuracy:.4f} | "
+            f"{row.p50_latency_ms:.2f} | {row.p95_latency_ms:.2f} |"
+        )
+    return "\n".join(lines)
+
+
+def run_benchmark_all(
+    *,
+    docs_dir: Path = DEFAULT_DOCS_DIR,
+    dataset_path: Path = DEFAULT_DATASET_PATH,
+    output_path: Path | None = DEFAULT_BENCHMARK_REPORT_PATH,
+    top_k: int = 5,
+    max_retries: int = 2,
+    offline_smoke: bool = False,
+    settings: Settings | None = None,
+    embedder: Embedder | None = None,
+    vector_store: VectorStore | None = None,
+    reranker: Reranker | None = None,
+    llm_client: LLMClient | None = None,
+) -> BenchmarkAllReport:
+    """Run the reproducible 4-way benchmark: dense, hybrid, hybrid_rerank, and agentic."""
+    active_settings = settings or get_settings()
+
+    if offline_smoke:
+        active_embedder: Embedder = embedder or _OfflineSmokeEmbedder()
+        active_reranker: Reranker = reranker or _OfflineSmokeReranker()
+        active_llm: LLMClient = llm_client or _OfflineSmokeLLMClient()
+        mode_label = "offline_smoke"
+    else:
+        active_embedder = embedder or LocalBGEEmbedder(model_name=active_settings.embedding_model)
+        active_reranker = reranker or LocalCrossEncoderReranker()
+        api_key = (
+            active_settings.gemini_api_key.get_secret_value()
+            if active_settings.gemini_api_key is not None
+            else None
+        )
+        active_llm = llm_client or GeminiClient(
+            api_key=api_key,
+            model=active_settings.gemini_model,
+        )
+        mode_label = "live_gemini"
+
+    active_vector_store: VectorStore = vector_store or QdrantVectorStore(
+        location=":memory:",
+        vector_size=active_embedder.dimension,
+    )
+    retriever = HybridRetriever(
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        bm25_index=BM25Index(),
+        reranker=active_reranker,
+    )
+    indexed_docs, indexed_chunks = _index_sample_docs(
+        docs_dir,
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        settings=active_settings,
+    )
+    questions = load_golden_dataset(dataset_path)
+
+    baseline_specs: list[tuple[RetrievalMode, str]] = [
+        ("dense", "Basic Vector RAG (`dense`)"),
+        ("hybrid", "Hybrid RAG (`hybrid`)"),
+        ("hybrid_rerank", "Hybrid + Reranking (`hybrid_rerank`)"),
+    ]
+    rows: list[BenchmarkRow] = []
+    for mode, label in baseline_specs:
+        eval_report = _evaluate_indexed_store(
+            questions=questions,
+            retriever=retriever,
+            retrieval_mode=mode,
+            top_k=top_k,
+            retrieval_only=True,
+            settings=active_settings,
+            indexed_documents=indexed_docs,
+            indexed_chunks=indexed_chunks,
+        )
+        s = eval_report.summary
+        rows.append(
+            BenchmarkRow(
+                pipeline=mode,
+                label=label,
+                recall_at_k=s.recall_at_k,
+                mrr=s.mrr,
+                conflict_detection_rate=0.0,
+                abstention_accuracy=0.0,
+                p50_latency_ms=s.p50_latency_ms,
+                p95_latency_ms=s.p95_latency_ms,
+            )
+        )
+
+    agent_report = run_agent_evaluation(
+        docs_dir=docs_dir,
+        dataset_path=dataset_path,
+        output_path=None,
+        top_k=top_k,
+        max_retries=max_retries,
+        offline_smoke=offline_smoke,
+        settings=active_settings,
+        embedder=active_embedder,
+        vector_store=active_vector_store,
+        reranker=active_reranker,
+        llm_client=active_llm,
+    )
+    ag = agent_report.summary
+    rows.append(
+        BenchmarkRow(
+            pipeline="agentic",
+            label="Agentic Verified RAG (`agentic`)",
+            recall_at_k=ag.recall_at_k,
+            mrr=ag.mrr,
+            conflict_detection_rate=ag.conflict_detection_rate,
+            abstention_accuracy=ag.abstention_accuracy,
+            p50_latency_ms=ag.p50_latency_ms,
+            p95_latency_ms=ag.p95_latency_ms,
+        )
+    )
+
+    markdown = format_benchmark_markdown(rows, top_k=top_k)
+    benchmark = BenchmarkAllReport(
+        generated_at=datetime.now(tz=UTC).isoformat(),
+        mode=mode_label,
+        indexed_documents=indexed_docs,
+        indexed_chunks=indexed_chunks,
+        top_k=top_k,
+        pipelines=rows,
+        markdown_table=markdown,
+    )
+
+    if output_path is not None:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(benchmark.model_dump_json(indent=2), encoding="utf-8")
+        logger.info("Wrote Phase 4 benchmark report", extra={"output_path": str(output_path)})
+
+    return benchmark
 
 
 def format_ablation_markdown(report: AblationReport) -> str:
@@ -888,9 +1078,14 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Evaluate Phase 3 LangGraph agent routing, abstention, and conflict detection.",
     )
     parser.add_argument(
+        "--benchmark-all",
+        action="store_true",
+        help="Run the 4-way benchmark (dense, hybrid, hybrid_rerank, agentic).",
+    )
+    parser.add_argument(
         "--offline-smoke",
         action="store_true",
-        help="Use deterministic offline mocks with --eval-agent (zero downloads or API calls).",
+        help="Use deterministic offline mocks with --eval-agent or --benchmark-all.",
     )
     return parser.parse_args(argv)
 
@@ -902,6 +1097,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         level="DEBUG" if settings.debug else "INFO",
         secret_values=settings.secret_values(),
     )
+
+    if args.benchmark_all:
+        output_path = args.output or DEFAULT_BENCHMARK_REPORT_PATH
+        benchmark = run_benchmark_all(
+            docs_dir=args.docs_dir,
+            dataset_path=args.dataset,
+            output_path=output_path,
+            top_k=args.top_k,
+            max_retries=args.max_retries,
+            offline_smoke=args.offline_smoke,
+            settings=settings,
+        )
+        print(
+            f"KnowFlow Phase 4 4-Way Benchmark ({benchmark.mode}) | "
+            f"Docs: {benchmark.indexed_documents} | Chunks: {benchmark.indexed_chunks}\n"
+        )
+        print(benchmark.markdown_table)
+        print(f"\nReport saved to: {output_path}")
+        return 0
 
     if args.eval_agent:
         output_path = args.output or DEFAULT_AGENT_REPORT_PATH

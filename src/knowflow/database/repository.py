@@ -13,6 +13,8 @@ from sqlalchemy.pool import StaticPool
 
 from knowflow.database.models import (
     VALID_STATUSES,
+    AuditLogEntry,
+    AuditLogRecord,
     Base,
     DocumentMetadata,
     DocumentRecord,
@@ -163,6 +165,63 @@ class DocumentRepository:
             session.delete(record)
             session.commit()
             return True
+
+    def record_audit_log(
+        self,
+        *,
+        user_role: str,
+        workspace_id: str,
+        question: str,
+        route_taken: str,
+        retrieved_doc_ids: Sequence[str],
+        abstained: bool,
+        conflict_count: int,
+        latency_ms: float,
+    ) -> AuditLogEntry:
+        """Persist an immutable query audit record in SQLite."""
+        unique_doc_ids = list(dict.fromkeys(str(doc_id) for doc_id in retrieved_doc_ids if doc_id))
+        session_factory = self._ensure_initialized()
+        with session_factory() as session:
+            record = AuditLogRecord(
+                timestamp=datetime.now(tz=UTC),
+                user_role=user_role,
+                workspace_id=workspace_id,
+                question=question,
+                route_taken=route_taken,
+                retrieved_doc_ids=unique_doc_ids,
+                abstained=abstained,
+                conflict_count=conflict_count,
+                latency_ms=round(float(latency_ms), 2),
+            )
+            session.add(record)
+            session.commit()
+            session.refresh(record)
+            return AuditLogEntry.model_validate(record)
+
+    def list_audit_logs(
+        self,
+        *,
+        user_role: str | None = None,
+        workspace_id: str | None = None,
+        limit: int = 50,
+    ) -> list[AuditLogEntry]:
+        """List audit log records newest-first, optionally filtered by role and workspace."""
+        if limit <= 0:
+            raise ValueError("limit must be positive")
+
+        session_factory = self._ensure_initialized()
+        with session_factory() as session:
+            stmt = select(AuditLogRecord)
+            if user_role is not None:
+                stmt = stmt.where(AuditLogRecord.user_role == user_role)
+            if workspace_id is not None:
+                stmt = stmt.where(AuditLogRecord.workspace_id == workspace_id)
+            stmt = stmt.order_by(
+                AuditLogRecord.timestamp.desc(),
+                AuditLogRecord.id.desc(),
+            ).limit(limit)
+            records = session.scalars(stmt).all()
+            return [AuditLogEntry.model_validate(rec) for rec in records]
 
     def close(self) -> None:
         """Dispose the SQLAlchemy engine if initialized."""

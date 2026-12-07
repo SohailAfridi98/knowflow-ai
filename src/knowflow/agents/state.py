@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,16 @@ from knowflow.retrieval.vector_store import RetrievalFilter, RetrievedChunk
 QueryRoute = Literal["direct_lookup", "multi_doc_compare", "version_diff", "abstain"]
 VALID_QUERY_ROUTES: frozenset[str] = frozenset(
     {"direct_lookup", "multi_doc_compare", "version_diff", "abstain"}
+)
+
+OutputFormat = Literal[
+    "narrative",
+    "comparison_matrix",
+    "version_changelog",
+    "compliance_checklist",
+]
+VALID_OUTPUT_FORMATS: frozenset[str] = frozenset(
+    {"narrative", "comparison_matrix", "version_changelog", "compliance_checklist"}
 )
 
 
@@ -49,10 +59,12 @@ class AgentTrace(BaseModel):
 
 
 class AgenticQueryResponse(BaseModel):
-    """Typed response returned by the Phase 3 LangGraph agentic orchestrator."""
+    """Typed response returned by the Phase 3/4 LangGraph agentic orchestrator."""
 
     answer: str
     route: QueryRoute
+    output_format: OutputFormat = "narrative"
+    structured_payload: dict[str, Any] | None = None
     citations: list[Citation] = Field(default_factory=list)
     conflicts: list[ConflictItem] = Field(default_factory=list)
     authoritative_source: str | None = None
@@ -69,6 +81,7 @@ class AgentGraphState(TypedDict, total=False):
     filters: RetrievalFilter
     top_k: int
     max_retries: int
+    output_format: OutputFormat
 
     route: QueryRoute
     sub_queries: list[str]
@@ -78,6 +91,7 @@ class AgentGraphState(TypedDict, total=False):
     retry_count: int
 
     answer: str
+    structured_payload: dict[str, Any] | None
     citations: list[Citation]
     conflicts: list[ConflictItem]
     authoritative_source: str | None

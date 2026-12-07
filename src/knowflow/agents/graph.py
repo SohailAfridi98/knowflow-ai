@@ -16,8 +16,10 @@ from knowflow.agents.state import (
     AgenticQueryResponse,
     AgentTrace,
     ConflictItem,
+    OutputFormat,
     QueryRoute,
 )
+from knowflow.agents.structured_outputs import StructuredOutputExtractor
 from knowflow.core.logging import get_logger
 from knowflow.llm.gemini_client import LLMClient, LLMConfigurationError
 from knowflow.llm.qa_service import (
@@ -311,6 +313,7 @@ class AgenticOrchestrator:
         self.retriever = retriever
         self.llm_client = llm_client
         self.router = router or QueryRouter(llm_client=llm_client)
+        self.structured_extractor = StructuredOutputExtractor(llm_client=llm_client)
         self.default_top_k = default_top_k
         self.default_max_retries = default_max_retries
         self._graph = self._compile_graph()
@@ -576,6 +579,7 @@ class AgenticOrchestrator:
         if should_abstain or not supported:
             return {
                 "answer": draft_answer if answer_looks_abstained else INSUFFICIENT_EVIDENCE_MESSAGE,
+                "structured_payload": None,
                 "citations": [],
                 "conflicts": [],
                 "authoritative_source": None,
@@ -588,8 +592,19 @@ class AgenticOrchestrator:
         elif authoritative_source is None:
             authoritative_source = select_authoritative_source(chunks)
 
+        output_format: OutputFormat = state.get("output_format", "narrative")
+        structured_payload = self.structured_extractor.extract(
+            output_format=output_format,
+            question=state["question"],
+            answer=draft_answer,
+            chunks=chunks,
+            conflicts=conflicts,
+            authoritative_source=authoritative_source,
+        )
+
         return {
             "answer": draft_answer,
+            "structured_payload": structured_payload,
             "citations": citations,
             "conflicts": conflicts,
             "authoritative_source": authoritative_source,
@@ -606,6 +621,7 @@ class AgenticOrchestrator:
         )
         return {
             "answer": message,
+            "structured_payload": None,
             "citations": [],
             "conflicts": [],
             "authoritative_source": None,
@@ -622,6 +638,7 @@ class AgenticOrchestrator:
         filters: RetrievalFilter | None = None,
         top_k: int | None = None,
         max_retries: int | None = None,
+        output_format: OutputFormat = "narrative",
     ) -> AgenticQueryResponse:
         """Execute the LangGraph workflow end-to-end and return a typed AgenticQueryResponse."""
         start = time.perf_counter()
@@ -635,6 +652,7 @@ class AgenticOrchestrator:
             "filters": active_filter,
             "top_k": resolved_top_k,
             "max_retries": resolved_retries,
+            "output_format": output_format,
             "retry_count": 0,
             "retrieved_chunks": [],
             "retrieval_mode": "hybrid",
@@ -660,6 +678,7 @@ class AgenticOrchestrator:
             "Completed agentic query",
             extra={
                 "route": route,
+                "output_format": output_format,
                 "retry_count": trace.retry_count,
                 "retrieval_mode": trace.retrieval_mode,
                 "retrieved_chunks": trace.retrieved_chunk_count,
@@ -672,6 +691,8 @@ class AgenticOrchestrator:
         return AgenticQueryResponse(
             answer=final_state.get("answer", INSUFFICIENT_EVIDENCE_MESSAGE),
             route=route,
+            output_format=output_format,
+            structured_payload=final_state.get("structured_payload"),
             citations=final_state.get("citations", []),
             conflicts=final_state.get("conflicts", []),
             authoritative_source=final_state.get("authoritative_source"),
