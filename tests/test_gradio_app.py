@@ -211,6 +211,31 @@ def test_gradio_module_level_demo_and_lazy_init(monkeypatch: Any) -> None:
     assert built_demo.launch_kwargs == {"ssr_mode": False}
 
 
+def test_maybe_gpu_decorator_passthrough_and_spaces_wrapping(monkeypatch: Any) -> None:
+    def sample_fn(x: int) -> int:
+        return x + 1
+
+    # Without `spaces`, decorator returns function unchanged
+    monkeypatch.setattr(gradio_app, "spaces", None)
+    assert gradio_app._maybe_gpu(sample_fn) is sample_fn
+
+    # With a mock `spaces.GPU`, decorator wraps via spaces.GPU(fn)
+    wrapped_calls: list[Any] = []
+
+    def fake_gpu(fn: Any) -> Any:
+        wrapped_calls.append(fn)
+
+        def _wrapped(*args: Any, **kwargs: Any) -> Any:
+            return fn(*args, **kwargs) * 10
+
+        return _wrapped
+
+    monkeypatch.setattr(gradio_app, "spaces", types.SimpleNamespace(GPU=fake_gpu))
+    decorated = gradio_app._maybe_gpu(sample_fn)
+    assert wrapped_calls == [sample_fn]
+    assert decorated(2) == 30
+
+
 def test_gradio_runtime_auto_seeds_and_runs_agentic_and_baseline_queries(
     tmp_path: Path,
     fake_embedder: DeterministicFakeEmbedder,

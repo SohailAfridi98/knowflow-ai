@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
+
+try:
+    import spaces
+except ImportError:
+    spaces = None
 
 _SRC = Path(__file__).resolve().parent / "src"
 if _SRC.exists() and str(_SRC) not in sys.path:
@@ -551,6 +556,28 @@ def upload_document_handler(
     )
 
 
+def _maybe_gpu(fn: Callable[..., Any]) -> Callable[..., Any]:
+    return spaces.GPU(fn) if spaces is not None else fn
+
+
+@_maybe_gpu
+def _on_query(
+    question: str,
+    role: str,
+    engine_mode: str,
+    output_format: str,
+    include_archived: bool,
+) -> tuple[str, str, str, str, str]:
+    return run_query_handler(
+        get_runtime(),
+        question=question,
+        role=role,
+        engine_mode=engine_mode,
+        output_format=cast(OutputFormat, output_format),
+        include_archived=include_archived,
+    )
+
+
 def build_demo() -> Any:
     """Build the dark-themed Gradio Blocks interface."""
     import gradio as gr
@@ -628,22 +655,6 @@ def build_demo() -> Any:
                 citations_md = gr.Markdown(label="Page-Level Citations")
                 with gr.Accordion("Execution Trace", open=False):
                     trace_md = gr.Markdown()
-
-                def _on_query(
-                    question: str,
-                    role: str,
-                    engine_mode: str,
-                    output_format: str,
-                    include_archived: bool,
-                ) -> tuple[str, str, str, str, str]:
-                    return run_query_handler(
-                        get_runtime(),
-                        question=question,
-                        role=role,
-                        engine_mode=engine_mode,
-                        output_format=cast(OutputFormat, output_format),
-                        include_archived=include_archived,
-                    )
 
                 run_btn.click(
                     fn=_on_query,
