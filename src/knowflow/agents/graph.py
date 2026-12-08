@@ -131,9 +131,13 @@ Given retrieved document excerpts, a user question, and a draft answer:
 1. Verify whether every factual claim in the draft answer is strictly supported by the excerpts \
 ("supported": true/false).
 2. Determine if the excerpts lack sufficient evidence to answer ("abstain": true/false).
-3. Detect any contradictions or policy changes across different documents in the excerpts \
-(e.g., 2024 handbook vs. 2026 policy). For each contradiction, output a conflict item with \
-topic, doc_a, value_a, doc_b, value_b, authoritative_doc, resolution_reason.
+3. Detect contradictions or policy changes across different documents ONLY when they are directly \
+relevant to the user's question (e.g., if the user asks about annual vacation days, report ONLY \
+annual leave/vacation contradictions and IGNORE unrelated discrepancies about remote work, \
+stipends, or other topics that happen to appear in the same retrieved excerpts). If no \
+question-relevant contradiction exists, return an empty list []. For each relevant contradiction, \
+output a conflict item with topic, doc_a, value_a, doc_b, value_b, authoritative_doc, \
+resolution_reason.
 4. Identify the single most authoritative document filename ("authoritative_source") using \
 status ("active" > "archived") and newer effective_date.
 

@@ -142,7 +142,7 @@ function StructuredOutputCard({ payload }: { payload: StructuredPayload }) {
                 <th className="py-2 pr-3">Topic</th>
                 <th className="py-2 pr-3">Document</th>
                 <th className="py-2 pr-3">Rule Value</th>
-                <th className="py-2 pr-3">Effective</th>
+                <th className="whitespace-nowrap py-2 pr-3">Effective</th>
                 <th className="py-2 pr-3">Status</th>
                 <th className="py-2 pr-3">Authority</th>
                 <th className="py-2">Citation</th>
@@ -158,7 +158,7 @@ function StructuredOutputCard({ payload }: { payload: StructuredPayload }) {
                     {row.document}
                   </td>
                   <td className="py-2 pr-3">{row.rule_value}</td>
-                  <td className="py-2 pr-3 text-slate-400">
+                  <td className="whitespace-nowrap py-2 pr-3 text-slate-400">
                     {row.effective_date ?? "—"}
                   </td>
                   <td className="py-2 pr-3">
