@@ -173,6 +173,10 @@ def test_gradio_module_level_demo_and_lazy_init(monkeypatch: Any) -> None:
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, **kwargs)
             captured_blocks_kwargs.update(kwargs)
+            self.launch_kwargs: dict[str, Any] = {}
+
+        def launch(self, *args: Any, **kwargs: Any) -> None:
+            self.launch_kwargs.update(kwargs)
 
     fake_gr = types.ModuleType("gradio")
     fake_gr.themes = types.SimpleNamespace(Soft=lambda **kw: ("SoftTheme", kw))
@@ -201,6 +205,10 @@ def test_gradio_module_level_demo_and_lazy_init(monkeypatch: Any) -> None:
     assert captured_blocks_kwargs["theme"][0] == "SoftTheme"
     assert captured_blocks_kwargs["css"] == gradio_app.DARK_CSS
     assert gradio_app._RUNTIME is None
+
+    monkeypatch.setattr(gradio_app, "demo", built_demo)
+    gradio_app.launch_demo()
+    assert built_demo.launch_kwargs == {"ssr_mode": False}
 
 
 def test_gradio_runtime_auto_seeds_and_runs_agentic_and_baseline_queries(

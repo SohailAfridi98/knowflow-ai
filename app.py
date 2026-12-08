@@ -740,10 +740,10 @@ except ImportError:
 def launch_demo() -> None:
     """Launch the Gradio Space server."""
     app_demo = demo if demo is not None else build_demo()
-    app_demo.launch()
+    app_demo.launch(ssr_mode=False)
 
 
 if __name__ == "__main__":
     if demo is None:
         demo = build_demo()
-    demo.launch()
+    demo.launch(ssr_mode=False)
