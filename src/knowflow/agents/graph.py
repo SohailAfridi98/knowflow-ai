@@ -79,7 +79,6 @@ _STOPWORDS: frozenset[str] = frozenset(
         "may",
         "much",
         "must",
-        "northstar",
         "of",
         "on",
         "or",
@@ -478,8 +477,8 @@ class AgenticOrchestrator:
         updated_subs = [rewritten]
         if state["route"] in ("multi_doc_compare", "version_diff"):
             updated_subs = [
-                f"{rewritten} 2024 handbook",
-                f"{rewritten} 2026 policy update",
+                f"{rewritten} policy rule effective date",
+                f"{rewritten} policy update version changes",
             ]
 
         return {

@@ -199,6 +199,56 @@ def test_upload_rejects_unsupported_file_type_with_400(
         assert empty_resp.status_code == 400
 
 
+def test_upload_sanitizes_path_traversal_filename_and_rejects_invalid_names(
+    test_settings: Settings,
+    fake_embedder: DeterministicFakeEmbedder,
+    fake_reranker: DeterministicFakeReranker,
+    memory_vector_store: QdrantVectorStore,
+    memory_repository: DocumentRepository,
+    fake_llm_client: FakeLLMClient,
+) -> None:
+    test_app = create_app(
+        settings=test_settings,
+        embedder=fake_embedder,
+        vector_store=memory_vector_store,
+        repository=memory_repository,
+        reranker=fake_reranker,
+        llm_client=fake_llm_client,
+    )
+
+    with TestClient(test_app) as client:
+        posix_resp = client.post(
+            "/api/v1/documents/upload",
+            files={"file": ("../../nested/policy.txt", b"Annual leave is 24 days.", "text/plain")},
+        )
+        assert posix_resp.status_code == 200
+        assert posix_resp.json()["filename"] == "policy.txt"
+
+        win_resp = client.post(
+            "/api/v1/documents/upload",
+            files={
+                "file": (
+                    r"..\..\nested\win_policy.txt",
+                    b"Remote work requires manager approval.",
+                    "text/plain",
+                )
+            },
+        )
+        assert win_resp.status_code == 200
+        assert win_resp.json()["filename"] == "win_policy.txt"
+
+        stored_names = {doc.filename for doc in memory_repository.list_documents()}
+        assert stored_names == {"policy.txt", "win_policy.txt"}
+
+        for bad_name in (".", ".."):
+            bad_resp = client.post(
+                "/api/v1/documents/upload",
+                files={"file": (bad_name, b"invalid name payload", "text/plain")},
+            )
+            assert bad_resp.status_code == 400
+            assert "valid filename" in bad_resp.json()["detail"]
+
+
 def test_query_returns_503_when_gemini_key_missing(
     test_settings: Settings,
     fake_embedder: DeterministicFakeEmbedder,

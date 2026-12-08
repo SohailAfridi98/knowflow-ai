@@ -101,7 +101,7 @@ knowflow-ai/
 │   ├── api/                        # FastAPI app, CORS, RBAC headers & v1 REST routes
 │   ├── evaluation/                 # Baseline, ablation, agent eval, and 4-way benchmark CLI
 │   └── ui/                         # Streamlit dashboard & testable HTTP client helpers
-├── tests/                          # 74 offline unit & API tests (zero downloads or API keys)
+├── tests/                          # 75 offline unit & API tests (zero downloads or API keys)
 ├── Dockerfile                      # FastAPI backend image
 ├── Dockerfile.hf                   # Single-container FastAPI + React SPA image
 ├── docker-compose.yml              # Full-stack Postgres + Qdrant + Backend + React/Nginx

@@ -122,11 +122,14 @@ async def upload_document(
     x_workspace_id: Annotated[str | None, Header(alias="X-Workspace-Id")] = None,
 ) -> IngestionResult:
     """Ingest an uploaded PDF, DOCX, or TXT document into Qdrant and SQLite."""
-    filename = Path(file.filename or "").name
-    if not filename:
-        raise HTTPException(status_code=400, detail="Uploaded file must include a filename.")
+    safe_name = Path((file.filename or "").replace("\\", "/")).name
+    if not safe_name or safe_name in {".", ".."}:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file must include a valid filename.",
+        )
 
-    ext = Path(filename).suffix.lower()
+    ext = Path(safe_name).suffix.lower()
     if ext not in SUPPORTED_EXTENSIONS:
         supported = ", ".join(sorted(SUPPORTED_EXTENSIONS))
         raise HTTPException(
@@ -148,7 +151,7 @@ async def upload_document(
     try:
         return pipeline.ingest_bytes(
             content,
-            filename,
+            safe_name,
             workspace_id=resolved_workspace,
             allowed_roles=allowed_roles,
             version=version.strip() or "1.0",
