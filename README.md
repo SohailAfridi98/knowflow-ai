@@ -73,7 +73,7 @@ Live Gemini 4-way pipeline benchmark (`evals/reports/phase4_benchmark_all.json`,
 - **Ingestion & Retrieval**: PyMuPDF (`pymupdf`), `python-docx`, `sentence-transformers` (`BAAI/bge-small-en-v1.5`), Qdrant (`qdrant-client`, local path or server URL), `rank-bm25` (`BM25Okapi`), Reciprocal Rank Fusion (`k=60`), `CrossEncoder` (`cross-encoder/ms-marco-MiniLM-L-6-v2`)
 - **Database & Governance**: SQLAlchemy 2.0 + SQLite (default local/tests) or PostgreSQL (`psycopg[binary]`) for document registry & append-only query `audit_logs`
 - **Frontend UIs**: React 18 + TypeScript + Vite + Tailwind CSS + `react-markdown` (`frontend/`), plus a Streamlit dashboard (`src/knowflow/ui/app.py`)
-- **Packaging & CI**: Multi-stage Dockerfiles, Docker Compose (`postgres`, `qdrant`, `backend`, `frontend`), Ruff, 100% offline mocked pytest suite, and GitHub Actions (`lint-and-test` + `frontend-build`)
+- **Packaging & CI**: Multi-stage Dockerfiles, Docker Compose (`postgres`, `qdrant`, `backend`, `frontend`), Ruff, 100% offline mocked pytest suite, and GitHub Actions (`lint-and-test` + `frontend`)
 
 ---
 
@@ -99,9 +99,11 @@ knowflow-ai/
 │   ├── api/                        # FastAPI app, CORS, RBAC headers & v1 REST routes
 │   ├── evaluation/                 # Baseline, ablation, agent eval, and 4-way benchmark CLI
 │   └── ui/                         # Streamlit dashboard & testable HTTP client helpers
-├── tests/                          # 70 offline unit & API tests (zero downloads or API keys)
+├── tests/                          # 74 offline unit & API tests (zero downloads or API keys)
 ├── Dockerfile                      # FastAPI backend image
-└── docker-compose.yml              # Full-stack Postgres + Qdrant + Backend + React/Nginx
+├── Dockerfile.hf                   # Single-container FastAPI + React SPA image (HF Spaces)
+├── docker-compose.yml              # Full-stack Postgres + Qdrant + Backend + React/Nginx
+└── requirements.txt                # Flat runtime dependency list for hosted demos
 ```
 
 ---
@@ -132,6 +134,8 @@ cd frontend
 npm install
 npm run dev
 ```
+
+> **Tip — Seed Sample Policies:** Set `AUTO_SEED_SAMPLE_CORPUS=true` in `.env` before starting the backend to auto-index the 4 sample enterprise policies from `evals/sample_docs/` on startup (or upload them manually via the **Documents** tab in the React console).
 
 ### 2. Streamlit Alternative
 
