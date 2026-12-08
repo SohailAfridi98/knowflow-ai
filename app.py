@@ -3,28 +3,48 @@
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from knowflow.agents.graph import AgenticOrchestrator
-from knowflow.agents.state import ConflictItem, OutputFormat
-from knowflow.core.config import Settings
-from knowflow.core.logging import configure_logging, get_logger
-from knowflow.database.models import DocumentMetadata, DocumentStatus
-from knowflow.database.repository import DocumentRepository
-from knowflow.ingestion.chunker import TextChunker
-from knowflow.ingestion.parsers import SUPPORTED_EXTENSIONS, UnsupportedFileTypeError
-from knowflow.ingestion.pipeline import IngestionPipeline
-from knowflow.llm.gemini_client import GeminiClient, LLMClient, LLMConfigurationError
-from knowflow.llm.qa_service import INSUFFICIENT_EVIDENCE_MESSAGE, Citation, QAService
-from knowflow.retrieval.bm25_index import BM25Index
-from knowflow.retrieval.embedder import Embedder, LocalBGEEmbedder
-from knowflow.retrieval.hybrid_retriever import HybridRetriever
-from knowflow.retrieval.reranker import LocalCrossEncoderReranker, Reranker
-from knowflow.retrieval.vector_store import QdrantVectorStore, RetrievalFilter, VectorStore
-from knowflow.ui.client import (
+_SRC = Path(__file__).resolve().parent / "src"
+if _SRC.exists() and str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+from knowflow.agents.graph import AgenticOrchestrator  # noqa: E402
+from knowflow.agents.state import ConflictItem, OutputFormat  # noqa: E402
+from knowflow.core.config import Settings  # noqa: E402
+from knowflow.core.logging import configure_logging, get_logger  # noqa: E402
+from knowflow.database.models import DocumentMetadata, DocumentStatus  # noqa: E402
+from knowflow.database.repository import DocumentRepository  # noqa: E402
+from knowflow.ingestion.chunker import TextChunker  # noqa: E402
+from knowflow.ingestion.parsers import (  # noqa: E402
+    SUPPORTED_EXTENSIONS,
+    UnsupportedFileTypeError,
+)
+from knowflow.ingestion.pipeline import IngestionPipeline  # noqa: E402
+from knowflow.llm.gemini_client import (  # noqa: E402
+    GeminiClient,
+    LLMClient,
+    LLMConfigurationError,
+)
+from knowflow.llm.qa_service import (  # noqa: E402
+    INSUFFICIENT_EVIDENCE_MESSAGE,
+    Citation,
+    QAService,
+)
+from knowflow.retrieval.bm25_index import BM25Index  # noqa: E402
+from knowflow.retrieval.embedder import Embedder, LocalBGEEmbedder  # noqa: E402
+from knowflow.retrieval.hybrid_retriever import HybridRetriever  # noqa: E402
+from knowflow.retrieval.reranker import LocalCrossEncoderReranker, Reranker  # noqa: E402
+from knowflow.retrieval.vector_store import (  # noqa: E402
+    QdrantVectorStore,
+    RetrievalFilter,
+    VectorStore,
+)
+from knowflow.ui.client import (  # noqa: E402
     AVAILABLE_ROLES,
     OUTPUT_FORMATS,
     SAMPLE_CORPUS_SPECS,

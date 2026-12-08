@@ -1,2 +1,13 @@
--e .
+fastapi
+uvicorn
+pydantic-settings
+pymupdf
+python-docx
+sentence-transformers
+qdrant-client
+google-genai
+python-multipart
+rank-bm25
+sqlalchemy
+langgraph
 gradio>=5.0.0

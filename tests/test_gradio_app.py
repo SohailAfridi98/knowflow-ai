@@ -120,10 +120,25 @@ class MockSpaceLLM:
         )
 
 
-def test_requirements_txt_includes_editable_install_and_gradio() -> None:
+def test_requirements_txt_includes_explicit_runtime_packages_and_gradio() -> None:
     reqs = Path("requirements.txt").read_text(encoding="utf-8")
-    assert "-e ." in reqs
-    assert "gradio>=5.0.0" in reqs
+    assert "-e ." not in reqs
+    for pkg in (
+        "fastapi",
+        "uvicorn",
+        "pydantic-settings",
+        "pymupdf",
+        "python-docx",
+        "sentence-transformers",
+        "qdrant-client",
+        "google-genai",
+        "python-multipart",
+        "rank-bm25",
+        "sqlalchemy",
+        "langgraph",
+        "gradio>=5.0.0",
+    ):
+        assert pkg in reqs
 
 
 def test_gradio_runtime_auto_seeds_and_runs_agentic_and_baseline_queries(
