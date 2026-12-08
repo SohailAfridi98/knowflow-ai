@@ -77,7 +77,7 @@ export function Sidebar({
                   API Online ({health.environment})
                 </span>
                 <p className="truncate text-[11px] text-slate-500">
-                  {getApiBaseUrl()}
+                  {getApiBaseUrl() || "Same-origin (/api/v1)"}
                 </p>
               </div>
             </>

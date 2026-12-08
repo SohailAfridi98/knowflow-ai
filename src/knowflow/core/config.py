@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: list(DEFAULT_CORS_ORIGINS)
     )
+    frontend_dist_dir: str | None = Field(default=None)
+    auto_seed_sample_corpus: bool = False
 
     chunk_size: int = Field(default=500, gt=0)
     chunk_overlap: int = Field(default=80, ge=0)
@@ -52,10 +54,10 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("qdrant_url", mode="before")
+    @field_validator("qdrant_url", "frontend_dist_dir", mode="before")
     @classmethod
-    def _empty_qdrant_url_to_none(cls, value: object) -> object:
-        """Treat blank QDRANT_URL= as unset so local path mode is used."""
+    def _empty_optional_str_to_none(cls, value: object) -> object:
+        """Treat blank optional string env vars (e.g. QDRANT_URL=) as unset."""
         if isinstance(value, str) and not value.strip():
             return None
         return value.strip() if isinstance(value, str) else value

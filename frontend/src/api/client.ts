@@ -13,7 +13,7 @@ import type {
   UserRole,
 } from "./types";
 
-const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+const DEFAULT_DEV_API_BASE_URL = "http://127.0.0.1:8000";
 
 export class ApiError extends Error {
   readonly status: number | null;
@@ -25,11 +25,23 @@ export class ApiError extends Error {
   }
 }
 
+export function resolveApiBaseUrl(
+  configured: string | undefined,
+  isProd: boolean
+): string {
+  if (configured === "") {
+    return "";
+  }
+  if (typeof configured === "string" && configured.trim().length > 0) {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  return isProd ? "" : DEFAULT_DEV_API_BASE_URL;
+}
+
 export function getApiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL as string | undefined;
-  return (configured && configured.trim() ? configured.trim() : DEFAULT_API_BASE_URL).replace(
-    /\/+$/,
-    ""
+  return resolveApiBaseUrl(
+    import.meta.env.VITE_API_BASE_URL as string | undefined,
+    Boolean(import.meta.env.PROD)
   );
 }
 
@@ -64,14 +76,19 @@ async function requestJson<T>(
   }
 
   let response: Response;
+  const targetUrl = `${baseUrl}${path}`;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(targetUrl, {
       ...options,
       headers,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Network error";
-    throw new ApiError(`Cannot reach KnowFlow API at ${baseUrl}: ${msg}`, null);
+    const originLabel = baseUrl || "same-origin";
+    throw new ApiError(
+      `Cannot reach KnowFlow API (${originLabel}): ${msg}`,
+      null
+    );
   }
 
   if (!response.ok) {
