@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import sys
+import types
 from pathlib import Path
+from typing import Any
 
 import app as gradio_app
 
@@ -136,9 +139,68 @@ def test_requirements_txt_includes_explicit_runtime_packages_and_gradio() -> Non
         "rank-bm25",
         "sqlalchemy",
         "langgraph",
-        "gradio>=5.0.0",
+        "gradio>=5.0.0,<6.0.0",
     ):
         assert pkg in reqs
+
+
+def test_gradio_module_level_demo_and_lazy_init(monkeypatch: Any) -> None:
+    # Importing app.py must expose module-level `demo` without eager runtime/model init.
+    assert hasattr(gradio_app, "demo")
+    assert gradio_app._RUNTIME is None
+
+    # Verify build_demo() passes Gradio 5 `theme` and `css` to gr.Blocks and returns the Blocks obj
+    captured_blocks_kwargs: dict[str, Any] = {}
+
+    class _DummyComponent:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            self.args = args
+            self.kwargs = kwargs
+
+        def __enter__(self) -> _DummyComponent:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+        def click(self, *args: Any, **kwargs: Any) -> None:
+            return None
+
+        def load(self, *args: Any, **kwargs: Any) -> None:
+            return None
+
+    class _DummyBlocks(_DummyComponent):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            captured_blocks_kwargs.update(kwargs)
+
+    fake_gr = types.ModuleType("gradio")
+    fake_gr.themes = types.SimpleNamespace(Soft=lambda **kw: ("SoftTheme", kw))
+    fake_gr.Blocks = _DummyBlocks
+    for name in (
+        "HTML",
+        "Tabs",
+        "Tab",
+        "Row",
+        "Column",
+        "Dropdown",
+        "Radio",
+        "Checkbox",
+        "CheckboxGroup",
+        "Textbox",
+        "Button",
+        "Markdown",
+        "Accordion",
+        "File",
+    ):
+        setattr(fake_gr, name, _DummyComponent)
+
+    monkeypatch.setitem(sys.modules, "gradio", fake_gr)
+    built_demo = gradio_app.build_demo()
+    assert isinstance(built_demo, _DummyBlocks)
+    assert captured_blocks_kwargs["theme"][0] == "SoftTheme"
+    assert captured_blocks_kwargs["css"] == gradio_app.DARK_CSS
+    assert gradio_app._RUNTIME is None
 
 
 def test_gradio_runtime_auto_seeds_and_runs_agentic_and_baseline_queries(

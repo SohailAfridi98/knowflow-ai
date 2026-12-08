@@ -560,7 +560,11 @@ def build_demo() -> Any:
         neutral_hue="slate",
     )
 
-    with gr.Blocks(title="KnowFlow AI — Enterprise Document Intelligence") as demo:
+    with gr.Blocks(
+        title="KnowFlow AI — Enterprise Document Intelligence",
+        theme=theme,
+        css=DARK_CSS,
+    ) as blocks:
         gr.HTML(
             """
             <div class="kf-banner">
@@ -718,20 +722,28 @@ def build_demo() -> Any:
                     outputs=[registry_md],
                 )
 
-        demo.load(
+        blocks.load(
             fn=lambda: format_registry_markdown(get_runtime().repository.list_documents()),
             inputs=[],
             outputs=[registry_md],
         )
 
-    return demo, theme
+    return blocks
+
+
+try:
+    demo: Any = build_demo()
+except ImportError:
+    demo = None
 
 
 def launch_demo() -> None:
-    """Build and launch the Gradio Space server."""
-    demo, theme = build_demo()
-    demo.launch(theme=theme, css=DARK_CSS)
+    """Launch the Gradio Space server."""
+    app_demo = demo if demo is not None else build_demo()
+    app_demo.launch()
 
 
 if __name__ == "__main__":
-    launch_demo()
+    if demo is None:
+        demo = build_demo()
+    demo.launch()
