@@ -10,9 +10,9 @@ Naive RAG demos break down in real enterprises for four predictable reasons: **c
 **KnowFlow AI** is a full-stack, modular Enterprise Document Intelligence platform engineered to solve all four:
 
 - **Multi-Document Conflict Detection & Version Authority**: Explicitly detects contradictions between superseded handbooks and newer policy updates (e.g., *2024 Handbook: 20 days annual leave* vs. *2026 HR Leave Policy: 24 days*) and resolves authority deterministically using lifecycle `status` (`active > archived`) and `effective_date`.
-- **Strict RBAC Pre-Filtering (Zero Leakage)**: `workspace_id`, `role` (`Admin`, `HR`, `Finance`, `Engineering`, `All`), and `status` filters are enforced inside Qdrant and BM25 **before** top-k scoring or reranking — unauthorized chunks never enter the ranking pool or LLM prompt context.
+- **Permission-Enforced RBAC Pre-Filtering**: `workspace_id`, `role` (`Admin`, `HR`, `Finance`, `Engineering`, `All`), and `status` filters are enforced inside Qdrant and BM25 **before** top-k scoring or reranking — unauthorized chunks never enter the ranking pool or LLM prompt context. *(v2 uses simulated `X-User-Role` / `X-Workspace-Id` headers for isolation testing; see the roadmap for server-side JWT/SSO auth.)*
 - **Verified Agentic Orchestration & Safe Abstention**: A stateful LangGraph `StateGraph` classifies intent (`direct_lookup`, `multi_doc_compare`, `version_diff`, `abstain`), executes bounded self-correction retries, enforces inline `[filename, p. X]` citations, and abstains cleanly when evidence is missing.
-- **Structured Enterprise Outputs & Immutable Audit Trail**: Extracts Pydantic-validated `comparison_matrix`, `version_changelog`, and `compliance_checklist` payloads alongside SQLite/PostgreSQL query audit logs.
+- **Structured Enterprise Outputs & Append-Only Query Audit Log**: Extracts Pydantic-validated `comparison_matrix`, `version_changelog`, and `compliance_checklist` payloads alongside SQLite/PostgreSQL append-only query audit logs.
 
 ---
 
@@ -57,10 +57,12 @@ Live Gemini 4-way pipeline benchmark (`evals/reports/phase4_benchmark_all.json`,
 
 | Pipeline | Recall@5 | MRR | Conflict Detection | Abstention Accuracy | p50 Latency (ms) | p95 Latency (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Basic Vector RAG (`dense`) | 1.0000 | 0.9187 | 0.0000 | 0.0000 | 40.22 | 46.40 |
-| Hybrid RAG (`hybrid`) | 1.0000 | 0.9531 | 0.0000 | 0.0000 | 42.66 | 48.04 |
-| Hybrid + Reranking (`hybrid_rerank`) | 1.0000 | 0.9219 | 0.0000 | 0.0000 | 445.87 | 625.19 |
+| Basic Vector RAG (`dense`) | 1.0000 | 0.9187 | — | — | 40.22 | 46.40 |
+| Hybrid RAG (`hybrid`) | 1.0000 | 0.9531 | — | — | 42.66 | 48.04 |
+| Hybrid + Reranking (`hybrid_rerank`) | 1.0000 | 0.9219 | — | — | 445.87 | 625.19 |
 | Agentic Verified RAG (`agentic`) | 1.0000 | 0.9219 | 1.0000 | 1.0000 | 7829.78 | 18047.04 |
+
+*\*`—` indicates metrics unsupported in retrieval-only baselines. Baseline latencies (`dense`, `hybrid`, `hybrid_rerank`) measure local CPU retrieval-only, whereas `agentic` measures end-to-end retrieval plus live Gemini API latency (single run across 20 synthetic enterprise queries).*
 
 > **Trade-off Takeaway**: Hybrid RRF delivers sub-50ms retrieval with the highest MRR (`0.9531`) for fast lookups, while the Agentic Verified pipeline trades higher end-to-end LLM latency for **100% conflict detection** and **100% abstention accuracy** on unanswerable queries.
 
@@ -101,8 +103,9 @@ knowflow-ai/
 │   └── ui/                         # Streamlit dashboard & testable HTTP client helpers
 ├── tests/                          # 74 offline unit & API tests (zero downloads or API keys)
 ├── Dockerfile                      # FastAPI backend image
-├── Dockerfile.hf                   # Single-container FastAPI + React SPA image (HF Spaces)
+├── Dockerfile.hf                   # Single-container FastAPI + React SPA image
 ├── docker-compose.yml              # Full-stack Postgres + Qdrant + Backend + React/Nginx
+├── pyproject.toml                  # Package metadata, dependencies, Ruff & pytest config
 └── requirements.txt                # Flat runtime dependency list for hosted demos
 ```
 
@@ -167,6 +170,14 @@ python -m knowflow.evaluation.runner --benchmark-all
 # Fast offline smoke benchmark (zero downloads or API calls)
 python -m knowflow.evaluation.runner --benchmark-all --offline-smoke
 ```
+
+---
+
+## Production Hardening Roadmap
+
+- **Server-Side JWT / SSO Authorization**: Replace simulated `X-User-Role` / `X-Workspace-Id` headers with cryptographically verified OIDC/JWT claims and tenant-bound RBAC middleware.
+- **Tamper-Evident Audit Logs**: Upgrade append-only `audit_logs` with cryptographic hash chaining (and optional WORM export) for verifiable compliance audits.
+- **Multi-Field Policy Precedence & Document Impact Analysis**: Expand deterministic authority resolution beyond `status` and `effective_date` (e.g., jurisdiction, department hierarchy, policy tier) alongside automated impact reports when new policies supersede existing rules.
 
 ---
 
